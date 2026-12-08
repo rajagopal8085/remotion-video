@@ -5,3 +5,8 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+# Large media (source footage, mattes, renders) are kept out of git
+public/fg/
+public/audio/
+public/gcon.mp4
+out/

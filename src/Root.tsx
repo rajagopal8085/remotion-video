@@ -2,6 +2,8 @@ import { Composition, Folder } from "remotion";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
+import { Testimonial } from "./Testimonial/Testimonial";
+import { TOTAL_FRAMES } from "./Testimonial/data";
 
 // Each <Composition> is an entry in the sidebar!
 
@@ -50,7 +52,14 @@ export const RemotionRoot: React.FC = () => {
           titleColor: "#000000",
         }}
       />
-
+      <Composition
+        id="GconTestimonial"
+        component={Testimonial}
+        durationInFrames={TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
     </>
   );
 };
