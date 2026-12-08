@@ -12,7 +12,7 @@ export type Caption = {
 };
 
 export type Overlay =
-  | { kind: "headline"; from: number; to: number; kicker?: string; text: string; accent?: string }
+  | { kind: "headline"; from: number; to: number; kicker?: string; text: string; accent?: string; front?: boolean }
   | { kind: "chips"; from: number; to: number; title?: string; items: { icon: string; text: string; bad?: boolean }[]; stagger?: number }
   | { kind: "nameCard"; from: number; to: number; name: string; role: string }
   | { kind: "info"; from: number; to: number; rows: { icon: string; text: string }[] }
@@ -31,12 +31,13 @@ export type Clip = {
   zoom: number; // punch-in scale to hide jump cuts
   promoFrom?: number; // from this second on, the GCON promo replaces the real background
   leak?: boolean; // light-leak transition into this clip
+  cutaway?: { src: string; from: number; to: number }; // full-frame B-roll over her voice
   captions: Caption[];
   overlays: Overlay[];
 };
 
 export const STUDENT_NAME = "Manu Mohan";
-export const STUDENT_ROLE = "Data Analytics Student • G-TEC Education";
+export const STUDENT_ROLE = "Data Analytics Student • G-TEC Perumbavoor";
 
 export const CLIPS: Clip[] = [
   // HOOK — flash-forward to the result
@@ -69,7 +70,7 @@ export const CLIPS: Clip[] = [
         kind: "chips",
         from: 2.4,
         to: 7.3,
-        title: "BEFORE G-TEC",
+        title: "BEFORE G-TEC PERUMBAVOOR",
         items: [
           { icon: "🎓", text: "Only a degree certificate", bad: true },
           { icon: "✖", text: "No job-ready skills", bad: true },
@@ -84,16 +85,17 @@ export const CLIPS: Clip[] = [
     trimOut: 10.0,
     bottom: 1066,
     zoom: 1.12,
+    cutaway: { src: "broll/gtec_perumbavoor.mp4", from: 7.0, to: 9.15 },
     captions: [
       { from: 0, to: 2.1, ml: "ഒരു ഫ്രഷർ ആയതുകൊണ്ട്", en: "Being a fresher,", hl: ["ഫ്രഷർ"] },
       { from: 2.1, to: 4.3, ml: "ഏത് ഫീൽഡ് എടുക്കണം എന്ന് കൺഫ്യൂഷൻ ആയിരുന്നു", en: "I was confused about which field to choose", hl: ["കൺഫ്യൂഷൻ"] },
       { from: 4.3, to: 7.0, ml: "ഡാറ്റ അനലിറ്റിക്സിന് നല്ല ഡിമാൻഡ് ഉണ്ടെന്ന് അറിഞ്ഞു", en: "Then I learned Data Analytics is in high demand", hl: ["ഡാറ്റ അനലിറ്റിക്സിന്", "ഡിമാൻഡ്"] },
-      { from: 7.0, to: 10.0, ml: "ജി-ടെക്കിൽ വിളിച്ച് അന്വേഷിച്ച് ഇവിടെ ജോയിൻ ചെയ്തു", en: "So I called G-TEC and joined here", hl: ["ജി-ടെക്കിൽ"] },
+      { from: 7.0, to: 10.0, ml: "ജി-ടെക് പെരുമ്പാവൂരിൽ വിളിച്ച് അന്വേഷിച്ച് ഇവിടെ ജോയിൻ ചെയ്തു", en: "So I called G-TEC Perumbavoor and joined here", hl: ["ജി-ടെക് പെരുമ്പാവൂരിൽ"] },
     ],
     overlays: [
       { kind: "confused", from: 0.1, to: 4.3 },
       { kind: "demandChart", from: 4.35, to: 7.0 },
-      { kind: "headline", from: 7.05, to: 10.0, kicker: "THE DECISION", text: "JOINED G-TEC", accent: "#1F4FB8" },
+      { kind: "headline", from: 7.05, to: 10.0, kicker: "I JOINED", text: "G-TEC PERUMBAVOOR", accent: "#1F4FB8", front: true },
     ],
   },
   {

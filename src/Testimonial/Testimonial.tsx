@@ -3,6 +3,9 @@ import { AbsoluteFill, Easing, Sequence, interpolate, spring, staticFile, useCur
 import { Audio, Video } from "@remotion/media";
 import { BODY_FRAMES, CLIPS, Clip, FPS, OUTRO_SOURCE_FROM, TOTAL_FRAMES, clipFrames } from "./data";
 import { CaptionView, CutFlash, LightLeak, OverlayView, RED, TopBadge } from "./Graphics";
+import { anton } from "./fonts";
+
+const END_LABEL_TOP = 616; // y of the branch label under the end-card logo
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const sec = (s: number) => Math.round(s * FPS);
@@ -74,6 +77,36 @@ const ForegroundLayer: React.FC<{ clip: Clip; dur: number; promoAt: number | nul
   );
 };
 
+/** Full-frame B-roll with a punchy zoom in/out. */
+const Cutaway: React.FC<{ src: string; dur: number }> = ({ src, dur }) => {
+  const frame = useCurrentFrame();
+  const inP = interpolate(frame, [0, 7], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const outP = interpolate(frame, [dur - 6, dur], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const scale = 1.25 - 0.17 * inP + interpolate(frame, [0, dur], [0, 0.05]) + 0.2 * outP;
+  return (
+    <AbsoluteFill style={{ opacity: 1 - outP, filter: `blur(${(1 - inP) * 14 + outP * 14}px)` }}>
+      <AbsoluteFill style={{ transform: `scale(${scale})` }}>
+        <Video src={staticFile(src)} muted style={{ width: "100%", height: "100%", objectFit: "cover", filter: GRADE }} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0,0,0,0.5) 100%)" }} />
+    </AbsoluteFill>
+  );
+};
+
+/** Branch name under the G-TEC logo on the promo's end card. */
+const EndCardBranch: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const s = spring({ frame: frame - 8, fps, config: { damping: 14, stiffness: 160 } });
+  return (
+    <div style={{ position: "absolute", top: END_LABEL_TOP, left: 0, right: 0, display: "flex", justifyContent: "center", opacity: s }}>
+      <div style={{ fontFamily: anton, fontSize: 46, letterSpacing: 10 * s + 2, color: "white", background: "#1F4FB8", padding: "4px 26px 6px", borderRadius: 10, border: "2px solid rgba(255,255,255,0.6)", boxShadow: "0 0 24px rgba(31,79,184,0.8)", transform: `scale(${0.7 + 0.3 * s})` }}>
+        PERUMBAVOOR
+      </div>
+    </div>
+  );
+};
+
 const ClipScene: React.FC<{ clip: Clip }> = ({ clip }) => {
   const dur = clipFrames(clip);
   const promoAt = clip.promoFrom === undefined ? null : sec(clip.promoFrom);
@@ -87,6 +120,7 @@ const ClipScene: React.FC<{ clip: Clip }> = ({ clip }) => {
       ) : null}
 
       {clip.overlays.map((o, i) => {
+        if ("front" in o && o.front) return null;
         const d = Math.min(dur, sec(o.to)) - sec(o.from);
         return (
           <Sequence key={`o${i}`} from={sec(o.from)} durationInFrames={Math.max(1, d)} layout="none" name={o.kind}>
@@ -96,6 +130,23 @@ const ClipScene: React.FC<{ clip: Clip }> = ({ clip }) => {
       })}
 
       <ForegroundLayer clip={clip} dur={dur} promoAt={promoAt} />
+
+      {clip.cutaway ? (
+        <Sequence from={sec(clip.cutaway.from)} durationInFrames={sec(clip.cutaway.to) - sec(clip.cutaway.from)} layout="none" name="B-roll cutaway">
+          <Cutaway src={clip.cutaway.src} dur={sec(clip.cutaway.to) - sec(clip.cutaway.from)} />
+          <Audio src={staticFile("sfx/whoosh.wav")} volume={0.25} />
+        </Sequence>
+      ) : null}
+
+      {clip.overlays.map((o, i) => {
+        if (!("front" in o && o.front)) return null;
+        const d = Math.min(dur, sec(o.to)) - sec(o.from);
+        return (
+          <Sequence key={`f${i}`} from={sec(o.from)} durationInFrames={Math.max(1, d)} layout="none" name={`${o.kind} (front)`}>
+            <OverlayView o={o} dur={d} />
+          </Sequence>
+        );
+      })}
       <Audio src={staticFile(`audio/${clip.id}.wav`)} trimBefore={sec(clip.trimIn)} />
 
       {clip.captions.map((c, i) => {
@@ -180,6 +231,9 @@ export const Testimonial: React.FC = () => {
       <Sequence from={PROMO_START - 3} durationInFrames={14} name="GCON reveal flash">
         <CutFlash strength={2.2} />
         <Audio src={staticFile("sfx/whoosh.wav")} volume={0.5} />
+      </Sequence>
+      <Sequence from={BODY_FRAMES} durationInFrames={TOTAL_FRAMES - BODY_FRAMES - 10} name="End card branch label">
+        <EndCardBranch />
       </Sequence>
       {/* Speaker exits into the end card */}
       <Sequence from={BODY_FRAMES - 3} durationInFrames={20} name="End card leak">

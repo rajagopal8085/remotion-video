@@ -125,7 +125,7 @@ const Headline: React.FC<{ o: Extract<Overlay, { kind: "headline" }>; dur: numbe
       {o.kicker ? (
         <div style={{ ...glass(), borderRadius: 40, padding: "8px 26px", fontFamily: montserrat, fontWeight: 800, fontSize: 34, letterSpacing: 7, color: "white", textShadow, transform: `scale(${0.6 + 0.4 * enter})`, opacity: enter }}>{o.kicker}</div>
       ) : null}
-      <Letters text={o.text} frame={frame} fps={fps} delay={4} style={{ marginTop: 10, fontFamily: anton, fontSize: 124, color: "white", letterSpacing: 3, textShadow }} />
+      <Letters text={o.text} frame={frame} fps={fps} delay={4} style={{ marginTop: 10, fontFamily: anton, fontSize: Math.min(124, Math.floor(930 / (o.text.length * 0.47))), color: "white", letterSpacing: 3, textShadow }} />
       <div style={{ height: 10, width: 560 * bar, borderRadius: 5, background: `linear-gradient(90deg, ${o.accent ?? RED}, ${YELLOW})`, boxShadow: `0 0 20px ${o.accent ?? RED}` }} />
     </Top>
   );
