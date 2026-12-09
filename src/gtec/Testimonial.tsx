@@ -241,7 +241,21 @@ export const Testimonial: React.FC<{ edit: Edit }> = ({ edit }) => {
         volume={(fr) => {
           const t = fr / FPS;
           const k = edit.music.keys;
-          return interpolate(t, k.map((x) => x[0]), k.map((x) => x[1]), cl);
+          const base = interpolate(t, k.map((x) => x[0]), k.map((x) => x[1]), cl);
+          // automatic ducking under dialogue: deepest under Anna, a little less under the trainer
+          let w = 0;
+          let duck = base;
+          for (const v of edit.voice) {
+            const a = v.at - 0.25;
+            const b = v.at + v.dur + 0.35;
+            if (t < a || t > b) continue;
+            const ww = Math.min(interpolate(t, [a, v.at], [0, 1], cl), interpolate(t, [v.at + v.dur, b], [1, 0], cl));
+            if (ww > w) {
+              w = ww;
+              duck = Math.min(base, v.src.startsWith("20261125") ? 0.065 : 0.095);
+            }
+          }
+          return base * (1 - w) + duck * w;
         }}
       />
 

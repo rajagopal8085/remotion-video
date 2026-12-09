@@ -11,7 +11,7 @@ import {
   SceneGlobal,
   SceneProjects,
   SceneReveal,
-  SceneVerify,
+  SceneSapSite,
 } from "./scenes";
 import { Block, Edit, Enter, Grade } from "./Testimonial";
 import { anton, C, poppins } from "./theme";
@@ -233,10 +233,12 @@ export const buildLong = (): Edit => {
       [2.6, 6.0, "Visit *sapindiacareer.com/institutes"],
       [6.0, 10.3, "See the authorised institutes in *India & *Kerala"],
     ],
-    v: [{ scene: <SceneVerify />, enter: "zoom" }],
+    v: [{ scene: <SceneSapSite />, enter: "zoom" }],
   });
   b.sfx(s10, "swoosh", 0.4);
-  b.sfx(s10 + 6.2, "ding", 0.3);
+  b.sfx(s10 + 6.0, "whoosh", 0.3);
+  b.sfx(s10 + 6.7, "pop", 0.35);
+  b.sfx(s10 + 7.4, "ding", 0.4);
 
   // 11. To camera: only authorised partner in Kerala
   const s11 = b.beat({
@@ -380,11 +382,25 @@ export const buildShort = (): Edit => {
   b.over(s2 + 2.3, 3.7, <LowerThird name="ANNA" title="SAP Global Certified · G-TEC Perumbavoor" dur={111} />);
   b.sfx(s2 + 1.85, "whoosh", 0.4);
 
+  const sV = b.beat({
+    src: TR_URL,
+    from: 0.0,
+    to: 6.0,
+    caps: [
+      [0.0, 2.6, "*#1 Check the institute's *authorisation"],
+      [2.6, 6.0, "Visit *sapindiacareer.com/institutes"],
+    ],
+    v: [{ scene: <SceneSapSite p1={1.4} p2={3.0} />, enter: "zoom" }],
+  });
+  b.sfx(sV - 0.2, "whoosh", 0.4);
+  b.sfx(sV + 3.0, "whoosh", 0.3);
+  b.sfx(sV + 3.9, "ding", 0.4);
+
   const s3 = b.beat({
     src: TR_ONLY,
     from: 0.0,
     to: 3.3,
-    caps: [[0.0, 3.25, "*#1 G-TEC is the only *authorised SAP partner in Kerala"]],
+    caps: [[0.0, 3.25, "*G-TEC is the only *authorised SAP partner in Kerala"]],
     v: [{ shot: TR_ONLY, sync: true, grade: TRN, zoom: [1.12, 1.22], origin: [50, 45], enter: "flash" }],
   });
   b.over(s3 + 0.15, 3.1, <Badge line1="KERALA'S ONLY" line2="AUTHORISED SAP PARTNER" top={200} />);

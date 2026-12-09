@@ -10,6 +10,7 @@ import {
   interpolate,
   OffthreadVideo,
   random,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -847,6 +848,99 @@ export const SceneCTA: React.FC<{ sub: string }> = ({ sub }) => {
         </div>
         <div style={{ marginTop: 18, fontFamily: poppins, fontWeight: 700, fontSize: 26, color: C.gold, opacity: r }}>www.gtecperumbavoor.com</div>
       </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Scene: real screen recording of sapindiacareer.com/institutes        */
+/* (G-TEC listed on SAP's official list) inside an animated phone       */
+/* ------------------------------------------------------------------ */
+
+export const SceneSapSite: React.FC<{ p1?: number; p2?: number }> = ({ p1 = 2.6, p2 = 6.0 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const P1 = Math.round(p1 * fps); // SAP page header
+  const P2 = Math.round(p2 * fps); // scroll to G-TEC
+  const enter = spring({ frame, fps, config: { damping: 16, stiffness: 110 } });
+  // camera push-in on the phone when G-TEC appears
+  const push = interpolate(frame, [P2, P2 + 18], [0, 1], { ...cl, easing: Easing.inOut(Easing.cubic) });
+  const phoneScale = interpolate(push, [0, 1], [1, 1.32]);
+  const phoneY = interpolate(enter, [0, 1], [900, 0]) + interpolate(push, [0, 1], [0, -40]);
+  const url = "sapindiacareer.com/institutes";
+  const typed = Math.floor(interpolate(frame, [8, 8 + url.length * 1.3], [0, url.length], cl));
+  const titleO = interpolate(push, [0, 1], [1, 0]);
+  const ring = spring({ frame: frame - P2 - 20, fps, config: { damping: 12 } });
+  const pulse = 1 + 0.03 * Math.sin((frame - P2) / 4);
+  const stamp = spring({ frame: frame - P2 - 40, fps, config: { damping: 9, stiffness: 200 } });
+  const W = 380, Hh = 682;
+  // which part of the recording to show
+  const seg = frame < P1 ? 0 : frame < P2 ? 1 : 2;
+  const srcStart = [0, Math.max(6.0, 9.4 - (p2 - p1)), 11.5][seg];
+  const segFrom = [0, P1, P2][seg];
+  return (
+    <AbsoluteFill>
+      <BrandBG tone="blue" />
+      <div style={{ opacity: titleO }}>
+        <div style={{ position: "absolute", top: 110, left: 40, right: 40, textAlign: "center" }}>
+          <span style={{ display: "inline-block", background: C.red, color: "white", fontFamily: poppins, fontWeight: 800, fontSize: 22, letterSpacing: 3, padding: "6px 16px", borderRadius: 6 }}>CHECK #1</span>
+          <div style={{ marginTop: 12, fontFamily: anton, fontSize: 52, color: "white", lineHeight: 1.05 }}>
+            IS THE INSTITUTE <span style={{ color: C.gold }}>SAP AUTHORISED?</span>
+          </div>
+        </div>
+      </div>
+      {/* phone */}
+      <div
+        style={{
+          position: "absolute",
+          left: (720 - W) / 2 - 14,
+          top: 270,
+          transform: `translateY(${phoneY}px) scale(${phoneScale})`,
+          transformOrigin: "50% 62%",
+        }}
+      >
+        <div style={{ width: W + 28, height: Hh + 90, borderRadius: 52, background: "#0c0c0f", padding: 14, boxShadow: "0 40px 90px rgba(0,0,0,0.6), inset 0 0 0 3px #2c2c33" }}>
+          {/* browser bar */}
+          <div style={{ height: 52, borderRadius: "38px 38px 0 0", background: "#f1f3f4", display: "flex", alignItems: "center", padding: "0 18px", gap: 8 }}>
+            <div style={{ flex: 1, background: "white", borderRadius: 18, padding: "7px 14px", fontFamily: poppins, fontWeight: 600, fontSize: 17, color: "#202124", whiteSpace: "nowrap", overflow: "hidden" }}>
+              🔒 {url.slice(0, typed)}
+            </div>
+          </div>
+          <div style={{ width: W, height: Hh, overflow: "hidden", background: "white", borderRadius: "0 0 38px 38px", position: "relative" }}>
+            <Sequence from={segFrom} layout="none">
+              <OffthreadVideo
+                src={staticFile("sapsite.mp4")}
+                trimBefore={Math.round(srcStart * fps)}
+                muted
+                style={{ width: W, height: Hh, objectFit: "cover" }}
+              />
+            </Sequence>
+            {/* highlight around the G-TEC listing */}
+            {seg === 2 && (
+              <div
+                style={{
+                  position: "absolute",
+                  left: "6%",
+                  right: "6%",
+                  top: "31%",
+                  height: "40%",
+                  borderRadius: 18,
+                  border: `5px solid ${C.red}`,
+                  boxShadow: `0 0 0 2000px rgba(0,0,0,${0.35 * ring}), 0 0 30px rgba(227,20,27,0.8)`,
+                  opacity: ring,
+                  transform: `scale(${interpolate(ring, [0, 1], [1.3, 1]) * pulse})`,
+                }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      {/* verified stamp */}
+      <div style={{ position: "absolute", top: 860, left: 0, right: 0, textAlign: "center", transform: `scale(${interpolate(stamp, [0, 1], [2.4, 1])}) rotate(-3deg)`, opacity: stamp }}>
+        <span style={{ display: "inline-block", background: "#1DB954", color: "white", fontFamily: anton, fontSize: 40, padding: "8px 24px", borderRadius: 12, boxShadow: "0 12px 30px rgba(29,185,84,0.55)" }}>
+          ✓ G-TEC ON SAP&apos;S OFFICIAL LIST
+        </span>
+      </div>
     </AbsoluteFill>
   );
 };
