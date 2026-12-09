@@ -8,8 +8,10 @@ export type Overlay = { at: number; dur: number; node: React.ReactNode }; // sec
 export type Sfx = { at: number; file: "whoosh" | "impact" | "riser" | "ding"; vol?: number };
 export type Trans = { at: number; type: "flash" | "flashWhite" | "dip" };
 
+export type Voice = { src: string; from: number; at: number; dur: number };
 export type Edit = {
   shots: ShotItem[];
+  voice: Voice[];
   overlays: Overlay[];
   caps: Cap[];
   sfx: Sfx[];
@@ -72,6 +74,13 @@ export const Testimonial: React.FC<{ edit: Edit }> = ({ edit }) => {
       <Sequence from={f(edit.outroAt)} durationInFrames={f(OUTRO_SEC)}>
         <OffthreadVideo src={staticFile("outro.mp4")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </Sequence>
+
+      {/* voice (dialogue) track, independent of the pictures so B-roll can cover it */}
+      {edit.voice.map((v, i) => (
+        <Sequence key={`v${i}`} from={f(v.at)} durationInFrames={f(v.dur)}>
+          <Audio src={staticFile(`clips/${v.src}`)} trimBefore={f(v.from)} />
+        </Sequence>
+      ))}
 
       {/* music bed */}
       <Audio

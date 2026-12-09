@@ -1,16 +1,32 @@
-import { loadFont as loadPoppins } from "@remotion/google-fonts/Poppins";
-import { loadFont as loadAnton } from "@remotion/google-fonts/Anton";
-import { loadFont as loadMalayalam } from "@remotion/google-fonts/NotoSansMalayalam";
+import { continueRender, delayRender, staticFile } from "remotion";
 
-export const poppins = loadPoppins("normal", {
-  weights: ["500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-}).fontFamily;
-export const anton = loadAnton("normal", { subsets: ["latin"] }).fontFamily;
-export const malayalam = loadMalayalam("normal", {
-  weights: ["600", "800"],
-  subsets: ["malayalam"],
-}).fontFamily;
+/* Fonts are bundled locally (public/fonts) so renders never depend on the network. */
+const faces: [string, string, string][] = [
+  ["Poppins", "500", "Poppins-500.woff2"],
+  ["Poppins", "600", "Poppins-600.woff2"],
+  ["Poppins", "700", "Poppins-700.woff2"],
+  ["Poppins", "800", "Poppins-800.woff2"],
+  ["Poppins", "900", "Poppins-900.woff2"],
+  ["Anton", "400", "Anton-400.woff2"],
+];
+
+if (typeof document !== "undefined") {
+  const handle = delayRender("Loading local fonts");
+  Promise.all(
+    faces.map(([family, weight, file]) => {
+      const f = new FontFace(family, `url(${staticFile(`fonts/${file}`)}) format("woff2")`, { weight });
+      return f.load().then((loaded) => document.fonts.add(loaded));
+    }),
+  )
+    .then(() => continueRender(handle))
+    .catch((err) => {
+      console.error(err);
+      continueRender(handle);
+    });
+}
+
+export const poppins = "Poppins, sans-serif";
+export const anton = "Anton, Impact, sans-serif";
 
 export const C = {
   red: "#E3141B",

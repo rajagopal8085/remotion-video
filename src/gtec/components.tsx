@@ -45,6 +45,7 @@ export const Shot: React.FC<ShotProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  if (src === "BLACK") return <AbsoluteFill style={{ backgroundColor: "#000" }} />;
   const t = interpolate(frame, [0, durationInFrames], [0, 1], clamp);
   let scale = interpolate(t, [0, 1], zoom, { easing: Easing.inOut(Easing.quad) });
   if (punchIn) {
@@ -207,7 +208,7 @@ export const Captions: React.FC<{ caps: Cap[]; bottom?: number }> = ({ caps, bot
     >
       {words.map((w, i) => {
         const hl = w.startsWith("*");
-        const word = w.replace(/\*/g, "");
+        const word = w.replace(/\*/g, "").replace(/~/g, " ");
         const appear = interpolate(local, [(i / words.length) * revealSpan, (i / words.length) * revealSpan + 4], [0, 1], clamp);
         return (
           <span
@@ -246,7 +247,7 @@ export const LowerThird: React.FC<{ name: string; title: string; dur: number; to
   name,
   title,
   dur,
-  top = 760,
+  top = 700,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -318,7 +319,7 @@ export const KineticText: React.FC<{
               const p = spring({ frame: frame - my * perWord, fps, config: { damping: 12, stiffness: 160 } });
               const red = w.startsWith("*");
               const gold = w.startsWith("_");
-              const word = w.replace(/[*_]/g, "");
+              const word = w.replace(/[*_]/g, "").replace(/~/g, " ");
               return (
                 <span
                   key={wi}
@@ -406,10 +407,11 @@ export const ChapterTag: React.FC<{ num?: string; text: string; dur: number; top
   );
 };
 
-export const Checklist: React.FC<{ title: string; items: string[]; startEach: number[] }> = ({
+export const Checklist: React.FC<{ title: string; items: string[]; startEach: number[]; ticks?: boolean }> = ({
   title,
   items,
   startEach,
+  ticks = false,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -433,7 +435,7 @@ export const Checklist: React.FC<{ title: string; items: string[]; startEach: nu
       <div style={{ fontFamily: anton, fontSize: 40, color: C.gold, marginBottom: 10, letterSpacing: 0.5 }}>{title}</div>
       {items.map((it, i) => {
         const q = spring({ frame: frame - startEach[i], fps, config: { damping: 13 } });
-        const active = frame >= startEach[i];
+        const active = ticks && frame >= startEach[i];
         return (
           <div
             key={i}
@@ -442,7 +444,8 @@ export const Checklist: React.FC<{ title: string; items: string[]; startEach: nu
               alignItems: "center",
               gap: 14,
               margin: "10px 0",
-              opacity: interpolate(q, [0, 1], [0.25, 1]),
+              opacity: q,
+              transform: `translateX(${interpolate(q, [0, 1], [-40, 0])}px)`,
             }}
           >
             <div
@@ -450,7 +453,7 @@ export const Checklist: React.FC<{ title: string; items: string[]; startEach: nu
                 width: 42,
                 height: 42,
                 borderRadius: 21,
-                background: active ? C.red : "rgba(255,255,255,0.2)",
+                background: C.red,
                 display: "flex",
                 justifyContent: "center",
                 alignItems: "center",
