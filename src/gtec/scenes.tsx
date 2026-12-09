@@ -944,3 +944,147 @@ export const SceneSapSite: React.FC<{ p1?: number; p2?: number }> = ({ p1 = 2.6,
     </AbsoluteFill>
   );
 };
+
+/* ------------------------------------------------------------------ */
+/* Scene: detailed walkthrough of sapindiacareer.com/institutes         */
+/* search → open → official list → scroll → G-TEC profile               */
+/* ------------------------------------------------------------------ */
+
+type RecSeg = { at: number; rec: number; rate?: number; label: string };
+const REC: RecSeg[] = [
+  { at: 0.0, rec: 0.6, rate: 0.65, label: "1 · Search the official site" },
+  { at: 2.4, rec: 3.8, label: "2 · SAP's institute page opens" },
+  { at: 5.2, rec: 6.6, label: "3 · Official list of SAP institutes" },
+  { at: 8.0, rec: 10.8, label: "4 · Scroll to find your institute" },
+  { at: 10.6, rec: 15.3, label: "5 · G-TEC is on the list ✓" },
+];
+
+export const SceneSapDeep: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+  const idx = REC.reduce((acc, s, i) => (t >= s.at ? i : acc), 0);
+  const seg = REC[idx];
+  const segStart = Math.round(seg.at * fps);
+  const local = frame - segStart;
+  const enter = spring({ frame, fps, config: { damping: 16, stiffness: 110 } });
+  const last = REC[REC.length - 1];
+  const push = interpolate(t, [last.at, last.at + 0.7], [0, 1], { ...cl, easing: Easing.inOut(Easing.cubic) });
+  const phoneScale = interpolate(push, [0, 1], [1, 1.22]);
+  const phoneY = interpolate(enter, [0, 1], [900, 0]) + interpolate(push, [0, 1], [0, -95]);
+  const url = "sapindiacareer.com/institutes";
+  const typed = Math.floor(interpolate(frame, [4, 4 + url.length * 1.1], [0, url.length], cl));
+  const titleO = interpolate(push, [0, 1], [1, 0]);
+  const ring = spring({ frame: frame - Math.round((last.at + 0.6) * fps), fps, config: { damping: 12 } });
+  const pulse = 1 + 0.03 * Math.sin(frame / 4);
+  const stamp = spring({ frame: frame - Math.round((last.at + 1.3) * fps), fps, config: { damping: 9, stiffness: 200 } });
+  const tap = interpolate(t, [1.75, 2.15], [0, 1], cl);
+  const stepP = spring({ frame: local, fps, config: { damping: 14 } });
+  const W = 330,
+    Hh = 592;
+  return (
+    <AbsoluteFill>
+      <BrandBG tone="blue" />
+      <div style={{ opacity: titleO, position: "absolute", top: 105, left: 30, right: 30, textAlign: "center" }}>
+        <span style={{ display: "inline-block", background: C.red, color: "white", fontFamily: poppins, fontWeight: 800, fontSize: 22, letterSpacing: 3, padding: "6px 16px", borderRadius: 6 }}>CHECK #1 · AUTHORISATION</span>
+        <div style={{ marginTop: 10, fontFamily: anton, fontSize: 50, color: "white", lineHeight: 1.05 }}>
+          VERIFY ON <span style={{ color: C.gold }}>SAP&apos;S OFFICIAL SITE</span>
+        </div>
+      </div>
+      {/* step label */}
+      <div
+        style={{
+          position: "absolute",
+          top: 238,
+          left: 0,
+          right: 0,
+          textAlign: "center",
+          opacity: titleO * stepP,
+          transform: `translateY(${(1 - stepP) * 14}px)`,
+        }}
+      >
+        <span style={{ display: "inline-block", background: "rgba(255,255,255,0.95)", color: C.navy, fontFamily: poppins, fontWeight: 800, fontSize: 22, padding: "6px 16px", borderRadius: 30 }}>{seg.label}</span>
+      </div>
+      {/* phone */}
+      <div
+        style={{
+          position: "absolute",
+          left: (720 - W) / 2 - 14,
+          top: 288,
+          transform: `translateY(${phoneY}px) scale(${phoneScale})`,
+          transformOrigin: "50% 62%",
+        }}
+      >
+        <div style={{ width: W + 28, height: Hh + 80, borderRadius: 52, background: "#0c0c0f", padding: 14, boxShadow: "0 40px 90px rgba(0,0,0,0.6), inset 0 0 0 3px #2c2c33" }}>
+          <div style={{ height: 52, borderRadius: "38px 38px 0 0", background: "#f1f3f4", display: "flex", alignItems: "center", padding: "0 18px" }}>
+            <div style={{ flex: 1, background: "white", borderRadius: 18, padding: "7px 14px", fontFamily: poppins, fontWeight: 600, fontSize: 17, color: "#202124", whiteSpace: "nowrap", overflow: "hidden" }}>
+              🔒 {url.slice(0, typed)}
+            </div>
+          </div>
+          <div style={{ width: W, height: Hh - 52 + 52, overflow: "hidden", background: "white", borderRadius: "0 0 38px 38px", position: "relative" }}>
+            {REC.map((s, i) =>
+              i === idx ? (
+                <Sequence key={i} from={Math.round(s.at * fps)} layout="none">
+                  <OffthreadVideo
+                    src={staticFile("sapsite_full.mp4")}
+                    trimBefore={Math.round(s.rec * fps)}
+                    playbackRate={s.rate ?? 1}
+                    muted
+                    style={{ width: W, height: Hh, objectFit: "cover", objectPosition: "50% 0%" }}
+                  />
+                </Sequence>
+              ) : null,
+            )}
+            {/* tap on the suggestion */}
+            {idx === 0 && tap > 0 && tap < 1 && (
+              <div
+                style={{
+                  position: "absolute",
+                  left: "38%",
+                  top: "9.5%",
+                  width: 60,
+                  height: 60,
+                  marginLeft: -30,
+                  marginTop: -30,
+                  borderRadius: 30,
+                  background: "rgba(66,133,244,0.35)",
+                  border: "3px solid rgba(66,133,244,0.9)",
+                  transform: `scale(${0.4 + tap * 1.2})`,
+                  opacity: 1 - tap,
+                }}
+              />
+            )}
+            {idx === 0 && (
+              <div style={{ position: "absolute", left: "34%", top: "8%", fontSize: 40, opacity: interpolate(t, [1.2, 1.5, 2.2, 2.4], [0, 1, 1, 0], cl), transform: `translateY(${interpolate(t, [1.2, 1.75], [40, 0], cl)}px)` }}>👆</div>
+            )}
+            {idx === REC.length - 1 && (
+              <div
+                style={{
+                  position: "absolute",
+                  left: "6%",
+                  right: "6%",
+                  top: "31%",
+                  height: "40%",
+                  borderRadius: 18,
+                  border: `5px solid ${C.red}`,
+                  boxShadow: `0 0 0 2000px rgba(0,0,0,${0.35 * ring}), 0 0 30px rgba(227,20,27,0.8)`,
+                  opacity: ring,
+                  transform: `scale(${interpolate(ring, [0, 1], [1.3, 1]) * pulse})`,
+                }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      {/* scrolling hint arrows during list */}
+      {(idx === 2 || idx === 3) && (
+        <div style={{ position: "absolute", right: 70, top: 600, fontSize: 46, color: "white", opacity: 0.85, transform: `translateY(${Math.sin(frame / 5) * 12}px)` }}>⬇</div>
+      )}
+      <div style={{ position: "absolute", top: 860, left: 0, right: 0, textAlign: "center", transform: `scale(${interpolate(stamp, [0, 1], [2.4, 1])}) rotate(-3deg)`, opacity: stamp }}>
+        <span style={{ display: "inline-block", background: "#1DB954", color: "white", fontFamily: anton, fontSize: 40, padding: "8px 24px", borderRadius: 12, boxShadow: "0 12px 30px rgba(29,185,84,0.55)" }}>
+          ✓ G-TEC ON SAP&apos;S OFFICIAL LIST
+        </span>
+      </div>
+    </AbsoluteFill>
+  );
+};

@@ -12,6 +12,7 @@ import {
   SceneProjects,
   SceneReveal,
   SceneSapSite,
+  SceneSapDeep,
 } from "./scenes";
 import { Block, Edit, Enter, Grade } from "./Testimonial";
 import { anton, C, poppins } from "./theme";
@@ -486,4 +487,235 @@ const StoryTitle: React.FC = () => {
       </div>
     </AbsoluteFill>
   );
+};
+
+
+/* ================================================================== */
+/* UNDER-2-MINUTE LONG FORMAT (clear pacing, full sentences, deep SAP walkthrough) */
+/* ================================================================== */
+
+export const buildTwoMin = (): Edit => {
+  const b = new Builder();
+
+  // 1. Hook — trimmed tight to the spoken words (no waiting)
+  const h = b.beat({
+    src: TR_3THINGS,
+    from: 0.33,
+    to: 5.6,
+    caps: [
+      [0.35, 3.0, "Choosing an *authorised SAP centre?"],
+      [3.0, 5.58, "Check these *3~things first"],
+    ],
+    v: [{ shot: TR_3THINGS, sync: true, grade: TRN, zoom: [1.12, 1.2], origin: [50, 42], exit: "zoom" }],
+  });
+  b.over(h + 0.1, 5.1, <HookThree />);
+  b.sfx(0, "impact", 0.55);
+  b.sfx(4.4, "riser", 0.35);
+
+  // 2. Meet Anna — host VO over the walk-in
+  const s2 = b.beat({
+    src: HOST_INTRO,
+    from: 0.42,
+    to: 6.95,
+    caps: [
+      [0.45, 3.4, "Anna saw SAP's *abroad~opportunities"],
+      [3.4, 6.9, "and came to *G-TEC~Perumbavoor to learn SAP"],
+    ],
+    v: [
+      { shot: BR_WALKIN, from: 0.0, dur: 3.5, zoom: [1.16, 1.02], origin: [40, 30], enter: "flash" },
+      { shot: BR_RECEPTION, from: 1.0, zoom: [1.0, 1.1], enter: "zoom" },
+    ],
+  });
+  b.over(s2 + 0.3, 3.0, <StoryTitle />);
+  b.sfx(s2 + 3.3, "whoosh", 0.3);
+
+  // 3. Anna intro (full sentence)
+  const s3 = b.beat({
+    src: ANNA_INTRO,
+    from: 0.03,
+    to: 7.7,
+    caps: [
+      [0.05, 2.0, "Hi, I'm *Anna"],
+      [2.0, 7.65, "I completed *SAP~Global~Certification at *G-TEC~Perumbavoor"],
+    ],
+    v: [{ shot: ANNA_INTRO, sync: true, grade: "anna", zoom: [1.04, 1.14], origin: [50, 38], enter: "flash" }],
+  });
+  b.over(s3 + 0.5, 6.6, <LowerThird name="ANNA" title="SAP Global Certified · G-TEC Perumbavoor" dur={198} />);
+
+  // 4. The dream abroad
+  b.beat({
+    src: ANNA_STORY,
+    from: 0.05,
+    to: 10.4,
+    caps: [
+      [0.1, 3.0, "While processing my visa to go *abroad,"],
+      [3.0, 6.6, "I searched for job opportunities"],
+      [6.6, 10.35, "*SAP~Global~Certification was a *must"],
+    ],
+    v: [
+      { shot: ANNA_STORY, sync: true, dur: 4.0, grade: "anna", zoom: [1.05, 1.14], origin: [50, 36], enter: "zoom" },
+      { scene: <SceneAbroad />, enter: "zoom", exit: "zoom" },
+    ],
+  });
+
+  // 5. First choice: G-TEC Perumbavoor
+  b.beat({
+    src: ANNA_STORY,
+    from: 23.28,
+    to: 25.5,
+    caps: [[23.3, 25.5, "So my first choice was *G-TEC~Perumbavoor"]],
+    v: [{ shot: BR_COUNSEL_SIDE, from: 2.0, zoom: [1.1, 1.0], enter: "flash" }],
+  });
+
+  // 6. Authorised → joined
+  const s6 = b.beat({
+    src: ANNA_STORY,
+    from: 25.5,
+    to: 38.34,
+    caps: [
+      [25.5, 29.5, "I learned they're *authorised"],
+      [29.5, 33.2, "to provide *SAP~Global~Certification"],
+      [33.2, 38.3, "and that's how I *joined G-TEC~Perumbavoor"],
+    ],
+    v: [
+      { shot: ANNA_STORY, sync: true, dur: 5.6, grade: "anna", zoom: [1.04, 1.13], origin: [50, 36], enter: "zoom" },
+      { shot: BR_WIDE, from: 2.0, dur: 3.6, zoom: [1.0, 1.1], enter: "zoom" },
+      { shot: BR_DESK, from: 6.0, zoom: [1.1, 1.0], enter: "zoom", exit: "zoom" },
+    ],
+  });
+  b.sfx(s6 + 11.6, "riser", 0.4);
+
+  // 7. Reveal over the building
+  const s7 = b.beat({
+    dur: 3.5,
+    v: [{ scene: <SceneReveal lines={["THAT'S WHEN SHE KNEW", "*G-TEC", "*PERUMBAVOOR", "IS AN _AUTHORISED", "_SAP _TRAINING _PARTNER"]} />, enter: "flash", watermark: false }],
+  });
+  b.sfx(s7, "impact", 0.7);
+
+  // 8. CHECK #1 — full walkthrough of SAP's official site (VO + 2s hold on G-TEC)
+  const s8 = b.beat({
+    src: TR_URL,
+    from: 0.0,
+    to: 12.6,
+    caps: [
+      [0.0, 3.0, "*#1 To check an institute's *authorisation,"],
+      [3.0, 7.0, "visit *sapindiacareer.com/institutes"],
+      [7.0, 12.55, "and see which institutes are authorised in *India & *Kerala"],
+    ],
+    v: [{ scene: <SceneSapDeep />, dur: 14.6, enter: "zoom", watermark: false }],
+  });
+  // the scene runs 2s past the dialogue: extend the timeline to match
+  b.t += 2.0;
+  b.sfx(s8 + 1.9, "pop", 0.35);
+  b.sfx(s8 + 2.4, "swoosh", 0.3);
+  b.sfx(s8 + 5.2, "swoosh", 0.25);
+  b.sfx(s8 + 8.0, "swoosh", 0.25);
+  b.sfx(s8 + 10.6, "whoosh", 0.35);
+  b.sfx(s8 + 11.9, "ding", 0.45);
+
+  // 9. Only authorised partner in Kerala — to camera
+  const s9 = b.beat({
+    src: TR_ONLY,
+    from: 0.03,
+    to: 3.55,
+    caps: [[0.05, 3.5, "*G-TEC is the only *authorised SAP partner in Kerala"]],
+    v: [{ shot: TR_ONLY, sync: true, grade: TRN, zoom: [1.12, 1.2], origin: [50, 45], enter: "flash" }],
+  });
+  b.over(s9 + 0.15, 3.3, <Badge line1="KERALA'S ONLY" line2="AUTHORISED SAP PARTNER" top={200} />);
+  b.sfx(s9 + 0.15, "impact", 0.4);
+
+  // 10. CHECK #2 — certificates
+  const s10 = b.beat({
+    src: TR_ENDUSER,
+    from: 0.38,
+    to: 15.95,
+    caps: [
+      [0.4, 2.35, "*#2 What is an *end-user certificate?"],
+      [2.35, 7.5, "Just a course-completion certificate from an institute"],
+      [7.6, 10.35, "What is *SAP~Global~Certification?"],
+      [10.4, 15.9, "A certification authorised & issued by *SAP~Germany"],
+    ],
+    v: [
+      { shot: TR_ENDUSER, sync: true, dur: 2.0, grade: TRN, zoom: [1.1, 1.16], origin: [50, 42], enter: "flash" },
+      { scene: <SceneEndUser />, dur: 5.2, enter: "zoom" },
+      { shot: TR_ENDUSER, sync: true, dur: 2.8, grade: TRN, zoom: [1.16, 1.1], origin: [50, 42], enter: "zoom" },
+      { scene: <SceneGlobal />, enter: "zoom", exit: "zoom" },
+    ],
+  });
+  b.sfx(s10 + 2.0, "swoosh", 0.35);
+  b.sfx(s10 + 4.0, "impact", 0.3);
+  b.sfx(s10 + 10.0, "swoosh", 0.35);
+  b.sfx(s10 + 12.3, "ding", 0.35);
+
+  // 11. CHECK #3 — trainer quality (full sentence)
+  const s11 = b.beat({
+    src: TR_QUALITY,
+    from: 0.05,
+    to: 10.1,
+    caps: [
+      [0.05, 3.0, "*#3 If you expect *quality~training,"],
+      [3.0, 6.5, "check if your trainer is a *globally~certified"],
+      [6.5, 10.05, "SAP consultant — or *just~a~trainer"],
+    ],
+    v: [{ scene: <SceneConsultant />, enter: "flash" }],
+  });
+  b.sfx(s11 + 0.8, "pop", 0.3);
+  b.sfx(s11 + 5.0, "impact", 0.3);
+
+  // 12. Real-time projects (full sentence)
+  b.beat({
+    src: TR_CONSULT,
+    from: 0.05,
+    to: 9.6,
+    caps: [
+      [0.05, 4.5, "Because only a *certified~SAP~consultant"],
+      [4.5, 9.55, "can train you with *real-time~projects"],
+    ],
+    v: [
+      { scene: <SceneProjects />, dur: 7.2, enter: "zoom" },
+      { shot: BR_LAB, from: 0.0, zoom: [1.12, 1.0], enter: "flash", exit: "zoom" },
+    ],
+  });
+
+  // 13. Close — to camera
+  b.beat({
+    src: TR_CHOICE,
+    from: 0.1,
+    to: 6.6,
+    caps: [
+      [0.1, 2.9, "Want to learn SAP from an *authorised~partner?"],
+      [2.9, 6.55, "*G-TEC~Perumbavoor is your best choice"],
+    ],
+    v: [
+      { shot: TR_CHOICE, sync: true, dur: 4.2, grade: TRN, zoom: [1.06, 1.15], origin: [50, 42], enter: "flash" },
+      { shot: BR_WIDE, from: 10.0, zoom: [1.0, 1.1], enter: "zoom", exit: "zoom" },
+    ],
+  });
+
+  // 14. CTA → brand outro
+  const s14 = b.beat({ dur: 3.3, v: [{ scene: <SceneCTA sub="Authorised SAP Training Partner" />, enter: "up", watermark: false }] });
+  b.sfx(s14, "swoosh", 0.45);
+  b.e.outroAt = b.t;
+  const end = b.t;
+  b.e.music = {
+    file: "music_2min.wav",
+    keys: [
+      [0, 0.5],
+      [s7 - 0.2, 0.2],
+      [s7, 0.6],
+      [s7 + 3.3, 0.6],
+      [s7 + 3.6, 0.2],
+      [s8 + 12.6, 0.2],
+      [s8 + 12.8, 0.45], // let the music breathe on the G-TEC listing
+      [s8 + 14.4, 0.45],
+      [s8 + 14.7, 0.2],
+      [s14 - 0.3, 0.2],
+      [s14, 0.55],
+      [end - 0.4, 0.45],
+      [end + 0.3, 0],
+    ],
+  };
+  // eslint-disable-next-line no-console
+  if (typeof window === "undefined") console.log("TWO_MIN_SECTIONS", JSON.stringify({ s7, s8, s14, end }));
+  return b.e;
 };
