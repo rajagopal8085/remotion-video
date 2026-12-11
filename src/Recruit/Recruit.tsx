@@ -499,62 +499,79 @@ const KEYWORDS = new Set(
 const clean = (w: string) => w.toLowerCase().replace(/[.,:!?']/g, "").replace(/s$/, "");
 const isKey = (w: string) => KEYWORDS.has(w.toLowerCase().replace(/[.,:!?]/g, "")) || KEYWORDS.has(clean(w));
 
+type Chunk = { s: number; e: number; words: string[] };
+const chunkCue = (c: Cue): Chunk[] => {
+  const words = c.en.split(" ");
+  const groups: string[][] = [];
+  let cur: string[] = [];
+  for (const w of words) {
+    const len = [...cur, w].join(" ").length;
+    if (cur.length && (len > 17 || cur.length >= 4)) {
+      groups.push(cur);
+      cur = [];
+    }
+    cur.push(w);
+  }
+  if (cur.length) groups.push(cur);
+  // avoid a lonely last word
+  if (groups.length > 1 && groups[groups.length - 1].length === 1 && groups[groups.length - 1][0].length < 7) {
+    groups[groups.length - 2].push(groups.pop()![0]);
+  }
+  const total = groups.reduce((n, g) => n + g.join(" ").length + 4, 0);
+  let t = c.s;
+  return groups.map((g) => {
+    const d = ((g.join(" ").length + 4) / total) * (c.e - c.s);
+    const ch = { s: t, e: t + d, words: g };
+    t += d;
+    return ch;
+  });
+};
+
 const Captions: React.FC<{ cues: Cue[]; lift?: number }> = ({ cues, lift = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / FPS;
   const cue = cues.find((c) => t >= c.s && t < c.e);
   if (!cue) return null;
-  const local = frame - f(cue.s);
-  const words = cue.en.split(" ");
-  const span = Math.max(6, f(cue.e - cue.s) * 0.55);
-  const per = span / words.length;
-  const mlO = interpolate(local, [3, 10], [0, 1], clamp);
-  const heavy = "0 0 3px rgba(0,0,0,.9), 0 3px 8px rgba(0,0,0,.85), 0 6px 22px rgba(0,0,0,.6)";
+  const ch = chunkCue(cue).find((k) => t >= k.s && t < k.e);
+  if (!ch) return null;
+  const local = frame - f(ch.s);
+  const sp = spring({ frame: local, fps, config: { damping: 11, mass: 0.45, stiffness: 180 } });
   return (
-    <div style={{ position: "absolute", left: 26, right: 26, bottom: 26 + lift, textAlign: "center" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 11, rowGap: 4 }}>
-        {words.map((w, i) => {
-          const s = spring({ frame: local - i * per, fps, config: { damping: 12, mass: 0.5 } });
-          const key = isKey(w);
-          return (
-            <span
-              key={i}
-              style={{
-                display: "inline-block",
-                fontFamily: UI,
-                fontWeight: 800,
-                fontSize: 37,
-                lineHeight: 1.25,
-                color: key ? P.navy : "white",
-                background: key ? GOLD_GRAD : "transparent",
-                padding: key ? "0 8px" : 0,
-                borderRadius: 8,
-                textShadow: key ? "none" : heavy,
-                boxShadow: key ? "0 4px 14px rgba(0,0,0,.35)" : "none",
-                opacity: s,
-                transform: `translateY(${interpolate(s, [0, 1], [18, 0])}px) scale(${interpolate(s, [0, 1], [0.7, 1])}) rotate(${key ? -1.5 : 0}deg)`,
-              }}
-            >
-              {w}
-            </span>
-          );
-        })}
-      </div>
+    <div
+      style={{
+        position: "absolute",
+        left: 40,
+        right: 40,
+        bottom: 70 + lift,
+        display: "flex",
+        justifyContent: "center",
+      }}
+    >
       <div
         style={{
-          fontFamily: MAL,
-          fontWeight: 700,
-          fontSize: 32,
-          lineHeight: 1.35,
-          color: P.gold1,
-          marginTop: 6,
-          textShadow: heavy,
-          opacity: mlO,
-          transform: `translateY(${interpolate(mlO, [0, 1], [10, 0])}px)`,
+          textAlign: "center",
+          fontFamily: UI,
+          fontWeight: 900,
+          fontSize: 66,
+          lineHeight: 1.12,
+          textTransform: "uppercase",
+          letterSpacing: 0.5,
+          color: "white",
+          paintOrder: "stroke fill",
+          WebkitTextStroke: "11px #05081a",
+          filter: "drop-shadow(0 6px 10px rgba(0,0,0,.55))",
+          opacity: interpolate(sp, [0, 0.35], [0, 1], clamp),
+          transform: `scale(${interpolate(sp, [0, 1], [0.78, 1])}) rotate(${interpolate(sp, [0, 1], [-3, 0])}deg)`,
+          maxWidth: 1000,
         }}
       >
-        {cue.ml}
+        {ch.words.map((w, i) => (
+          <span key={i} style={{ color: isKey(w) ? P.gold1 : "white" }}>
+            {w}
+            {i < ch.words.length - 1 ? " " : ""}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -633,7 +650,6 @@ const BottomCTA: React.FC = () => {
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 14, color: P.gold1, lineHeight: 1 }}>
             <span style={{ fontFamily: DISPLAY, fontSize: 38, letterSpacing: 5 }}>SEND YOUR CV</span>
-            <span style={{ fontFamily: MAL, fontWeight: 700, fontSize: 30 }}>· സിവി അയക്കൂ</span>
           </div>
           <div style={{ fontFamily: DISPLAY, fontSize: 112, color: "white", lineHeight: 0.95, letterSpacing: 4, textShadow: SHADOW }}>
             {PHONE_DISPLAY}
