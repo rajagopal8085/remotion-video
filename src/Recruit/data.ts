@@ -45,7 +45,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "intro",
-    clip: "v/20261211_135453.mp4",
+    clip: "g/20261211_135453.mp4",
     dur: sec(12.5),
     cues: [
       { s: 0, e: 2.7, en: "Hi, I'm back after a short break.", ml: "ഹായ്, ഒരു ഗ്യാപ്പിന് ശേഷം ഞാൻ വീണ്ടും വന്നിരിക്കുകയാണ്." },
@@ -58,7 +58,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "honda",
-    clip: "v/20261211_135910.mp4",
+    clip: "g/20261211_135910.mp4",
     dur: sec(10.85),
     cues: [
       { s: 0, e: 2.7, en: "The first vacancy is at a Honda showroom.", ml: "ആദ്യത്തെ വേക്കൻസി വരുന്നത് ഹോണ്ട ഷോറൂമിലേക്കാണ്." },
@@ -80,7 +80,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "hitech",
-    clip: "v/20261211_140043.mp4",
+    clip: "g/20261211_140043.mp4",
     dur: sec(7.85),
     cues: [
       { s: 0, e: 2.95, en: "The second vacancy is at Hitech Autocare.", ml: "രണ്ടാമത്തെ വേക്കൻസി നമുക്ക് വരുന്നത് ഹൈടെക് ഓട്ടോകെയറിലേക്കാണ്." },
@@ -101,7 +101,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "megha",
-    clip: "v/20261211_140243.mp4",
+    clip: "g/20261211_140243.mp4",
     dur: sec(15.8),
     cues: [
       { s: 0, e: 3.0, en: "The third vacancy is at Megha Group of Companies.", ml: "മൂന്നാമത്തെ വേക്കൻസി നമുക്ക് വരുന്നത് മേഘ ഗ്രൂപ്പ് ഓഫ് കമ്പനീസിലേക്കാണ്." },
@@ -127,7 +127,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "altos",
-    clip: "v/20261211_140450.mp4",
+    clip: "g/20261211_140450.mp4",
     dur: sec(12.6),
     cues: [
       { s: 0, e: 3.1, en: "The fourth vacancy is at Infopark.", ml: "നാലാമത്തെ വേക്കൻസി നമുക്ക് വരുന്നത് ഇൻഫോപാർക്കിലേക്കാണ്." },
@@ -152,7 +152,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "sineway",
-    clip: "v/20261211_140819.mp4",
+    clip: "g/20261211_140819.mp4",
     dur: sec(7.45),
     cues: [
       { s: 0, e: 3.6, en: "The fifth vacancy is at Sineway Solar Private Limited.", ml: "അഞ്ചാമത്തെ വേക്കൻസി വരുന്നത് സൈൻവേ സോളാർ പ്രൈവറ്റ് ലിമിറ്റഡിലേക്കാണ്." },
@@ -173,7 +173,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "premium",
-    clip: "v/20261211_141413.mp4",
+    clip: "g/20261211_141413.mp4",
     dur: sec(19.45),
     cues: [
       { s: 0, e: 3.4, en: "Our last vacancy is at Premium Techno Lab Institute.", ml: "നമ്മുടെ ലാസ്റ്റ് വേക്കൻസി വരുന്നത് പ്രീമിയം ടെക്നോ ലാബ് ഇൻസ്റ്റിറ്റ്യൂട്ടിലേക്കാണ്." },
@@ -201,7 +201,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "outro",
-    clip: "v/20261211_141516.mp4",
+    clip: "g/20261211_141516.mp4",
     dur: sec(10.95),
     cues: [
       { s: 0, e: 4.6, en: "All these vacancies are available only through G-TEC Perumbavoor.", ml: "ഈ പറഞ്ഞ വേക്കൻസികൾ എല്ലാം തന്നെ ജി-ടെക് പെരുമ്പാവൂർ ത്രൂ മാത്രം പോകുന്ന വേക്കൻസികളാണ്." },
