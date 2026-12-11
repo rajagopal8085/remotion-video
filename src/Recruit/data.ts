@@ -1,5 +1,6 @@
 // All job facts come from the client-supplied vacancy sheet + ALTOS poster.
 // Salary is intentionally NOT shown anywhere (client instruction).
+import EDITS from "./edits.json";
 
 export const FPS = 30;
 
@@ -33,19 +34,19 @@ export type Vacancy = {
 
 export type Segment =
   | { kind: "hook"; dur: number }
-  | { kind: "talk"; id: string; clip: string; dur: number; cues: Cue[]; vacancy?: Vacancy }
+  | { kind: "talk"; id: string; clip: string; dur: number; cues: Cue[]; vacancy?: Vacancy; cuts?: number[] }
   | { kind: "end"; dur: number };
 
 const sec = (s: number) => Math.round(s * FPS);
 
 export const TOTAL_VACANCIES = 6;
 
-export const SEGMENTS: Segment[] = [
-  { kind: "hook", dur: sec(3.2) },
+const RAW: Segment[] = [
+  { kind: "hook", dur: sec(2.9) },
   {
     kind: "talk",
     id: "intro",
-    clip: "g/20261211_135453.mp4",
+    clip: "e/20261211_135453.mp4",
     dur: sec(12.5),
     cues: [
       { s: 0, e: 2.7, en: "Hi, I'm back after a short break.", ml: "ഹായ്, ഒരു ഗ്യാപ്പിന് ശേഷം ഞാൻ വീണ്ടും വന്നിരിക്കുകയാണ്." },
@@ -58,7 +59,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "honda",
-    clip: "g/20261211_135910.mp4",
+    clip: "e/20261211_135910.mp4",
     dur: sec(10.85),
     cues: [
       { s: 0, e: 2.7, en: "The first vacancy is at a Honda showroom.", ml: "ആദ്യത്തെ വേക്കൻസി വരുന്നത് ഹോണ്ട ഷോറൂമിലേക്കാണ്." },
@@ -80,7 +81,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "hitech",
-    clip: "g/20261211_140043.mp4",
+    clip: "e/20261211_140043.mp4",
     dur: sec(7.85),
     cues: [
       { s: 0, e: 2.95, en: "The second vacancy is at Hitech Autocare.", ml: "രണ്ടാമത്തെ വേക്കൻസി നമുക്ക് വരുന്നത് ഹൈടെക് ഓട്ടോകെയറിലേക്കാണ്." },
@@ -101,7 +102,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "megha",
-    clip: "g/20261211_140243.mp4",
+    clip: "e/20261211_140243.mp4",
     dur: sec(15.8),
     cues: [
       { s: 0, e: 3.0, en: "The third vacancy is at Megha Group of Companies.", ml: "മൂന്നാമത്തെ വേക്കൻസി നമുക്ക് വരുന്നത് മേഘ ഗ്രൂപ്പ് ഓഫ് കമ്പനീസിലേക്കാണ്." },
@@ -127,7 +128,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "altos",
-    clip: "g/20261211_140450.mp4",
+    clip: "e/20261211_140450.mp4",
     dur: sec(12.6),
     cues: [
       { s: 0, e: 3.1, en: "The fourth vacancy is at Infopark.", ml: "നാലാമത്തെ വേക്കൻസി നമുക്ക് വരുന്നത് ഇൻഫോപാർക്കിലേക്കാണ്." },
@@ -152,7 +153,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "sineway",
-    clip: "g/20261211_140819.mp4",
+    clip: "e/20261211_140819.mp4",
     dur: sec(7.45),
     cues: [
       { s: 0, e: 3.6, en: "The fifth vacancy is at Sineway Solar Private Limited.", ml: "അഞ്ചാമത്തെ വേക്കൻസി വരുന്നത് സൈൻവേ സോളാർ പ്രൈവറ്റ് ലിമിറ്റഡിലേക്കാണ്." },
@@ -173,7 +174,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "premium",
-    clip: "g/20261211_141413.mp4",
+    clip: "e/20261211_141413.mp4",
     dur: sec(19.45),
     cues: [
       { s: 0, e: 3.4, en: "Our last vacancy is at Premium Techno Lab Institute.", ml: "നമ്മുടെ ലാസ്റ്റ് വേക്കൻസി വരുന്നത് പ്രീമിയം ടെക്നോ ലാബ് ഇൻസ്റ്റിറ്റ്യൂട്ടിലേക്കാണ്." },
@@ -201,7 +202,7 @@ export const SEGMENTS: Segment[] = [
   {
     kind: "talk",
     id: "outro",
-    clip: "g/20261211_141516.mp4",
+    clip: "e/20261211_141516.mp4",
     dur: sec(10.95),
     cues: [
       { s: 0, e: 4.6, en: "All these vacancies are available only through G-TEC Perumbavoor.", ml: "ഈ പറഞ്ഞ വേക്കൻസികൾ എല്ലാം തന്നെ ജി-ടെക് പെരുമ്പാവൂർ ത്രൂ മാത്രം പോകുന്ന വേക്കൻസികളാണ്." },
@@ -211,6 +212,54 @@ export const SEGMENTS: Segment[] = [
   },
   { kind: "end", dur: sec(7) },
 ];
+
+// ---- retime everything onto the tightened (gap-removed, 1.12x) clips ----
+type Edit = { keep: [number, number][]; speed: number; dur: number };
+const remap = (e: Edit, t: number) => {
+  let acc = 0;
+  for (const [a, b] of e.keep) {
+    if (t <= a) return acc / e.speed;
+    if (t < b) return (acc + t - a) / e.speed;
+    acc += b - a;
+  }
+  return acc / e.speed;
+};
+const retime = (seg: Segment): Segment => {
+  if (seg.kind !== "talk") return seg;
+  const key = seg.clip.split("/").pop()!.replace(".mp4", "");
+  const e = (EDITS as unknown as Record<string, Edit>)[key];
+  const r = (t: number) => remap(e, t);
+  const end = e.dur + 0.1;
+  const cuts: number[] = [];
+  let acc = 0;
+  e.keep.slice(0, -1).forEach(([a, b]) => {
+    acc += b - a;
+    cuts.push(acc / e.speed);
+  });
+  return {
+    ...seg,
+    dur: sec(end),
+    cuts,
+    cues: seg.cues.map((c, i) => ({
+      ...c,
+      s: i === 0 ? 0 : r(c.s),
+      e: i === seg.cues.length - 1 ? end : r(c.e),
+    })),
+    vacancy: seg.vacancy
+      ? {
+          ...seg.vacancy,
+          role: seg.vacancy.role ? { ...seg.vacancy.role, t: r(seg.vacancy.role.t) } : undefined,
+          rows: seg.vacancy.rows.map((w) => ({ ...w, t: r(w.t), subT: w.subT !== undefined ? r(w.subT) : undefined })),
+        }
+      : undefined,
+  };
+};
+export const RETIME = (seg: Segment, t: number) => {
+  if (seg.kind !== "talk") return t;
+  const key = seg.clip.split("/").pop()!.replace(".mp4", "");
+  return remap((EDITS as unknown as Record<string, Edit>)[key], t);
+};
+export const SEGMENTS: Segment[] = RAW.map(retime);
 
 export const PHONE = "9447169309";
 export const PHONE_DISPLAY = "94471 69309";

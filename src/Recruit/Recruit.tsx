@@ -12,13 +12,14 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { MAL, MONT } from "./fonts";
+import { DISPLAY, MAL, UI } from "./fonts";
 import {
   C,
   Cue,
   FPS,
   Icon,
   PHONE_DISPLAY,
+  RETIME,
   Row,
   SEGMENTS,
   Segment,
@@ -28,6 +29,28 @@ import {
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const f = (s: number) => Math.round(s * FPS);
+type Talk = Extract<Segment, { kind: "talk" }>;
+
+// ---------- palette ----------
+const P = {
+  navy: "#07123A",
+  royal: "#1A3BB8",
+  electric: "#4D8BFF",
+  red1: "#FF3B3B",
+  red2: "#C4000F",
+  gold1: "#FFD54A",
+  gold2: "#FF9F1C",
+};
+const RED_GRAD = `linear-gradient(135deg, ${P.red1}, ${P.red2})`;
+const GOLD_GRAD = `linear-gradient(90deg, ${P.gold1}, ${P.gold2})`;
+const GLASS: React.CSSProperties = {
+  background: "linear-gradient(135deg, rgba(7,18,58,.66), rgba(26,59,184,.34))",
+  backdropFilter: "blur(20px) saturate(150%)",
+  WebkitBackdropFilter: "blur(20px) saturate(150%)",
+  border: "1.5px solid rgba(255,255,255,.2)",
+  boxShadow: "0 14px 40px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.18)",
+};
+const SHADOW = "0 2px 12px rgba(0,0,0,.55)";
 
 // ---------- timeline helpers ----------
 const STARTS: number[] = [];
@@ -51,7 +74,7 @@ const cardFor = (seg: Segment): Card | null => {
   if (seg.vacancy) {
     const v = seg.vacancy;
     return {
-      tag: `VACANCY ${String(v.no).padStart(2, "0")}`,
+      tag: "VACANCY",
       tagNo: v.no,
       title: v.company,
       initials: v.initials,
@@ -60,26 +83,23 @@ const cardFor = (seg: Segment): Card | null => {
       rows: v.rows,
     };
   }
+  const r = (t: number) => RETIME(seg, t);
   if (seg.id === "intro")
     return {
       tag: "G-TEC PLACEMENT CELL",
       title: "Today's Job Vacancies",
-      initials: "",
-      role: { t: 2.7, text: "6 Companies Hiring" },
+      role: { t: r(2.7), text: "6 Companies Hiring" },
       rows: [
-        { t: 5.2, icon: "cap", label: "Open to", value: "Freshers" },
-        { t: 7.6, icon: "star", label: "Open to", value: "Experienced Candidates" },
+        { t: r(5.2), icon: "cap", label: "Open to", value: "Freshers" },
+        { t: r(7.6), icon: "star", label: "Open to", value: "Experienced Candidates" },
       ],
     };
   if (seg.id === "outro")
     return {
       tag: "G-TEC PERUMBAVOOR",
       title: "Available only through G-TEC Perumbavoor",
-      initials: "",
-      role: { t: 4.6, text: "Completely Free of Cost" },
-      rows: [
-        { t: 6.6, icon: "phone", label: "Send your CV to", value: PHONE_DISPLAY, highlight: true },
-      ],
+      role: { t: r(4.6), text: "Completely Free of Cost" },
+      rows: [],
     };
   return null;
 };
@@ -104,33 +124,25 @@ const Ico: React.FC<{ name: Icon; size: number; color: string }> = ({ name, size
   </svg>
 );
 
-// ---------- shared pieces ----------
-const GLASS: React.CSSProperties = {
-  background: "linear-gradient(135deg, rgba(10,26,79,.62), rgba(31,63,160,.40))",
-  backdropFilter: "blur(18px) saturate(140%)",
-  WebkitBackdropFilter: "blur(18px) saturate(140%)",
-  border: "1.5px solid rgba(255,255,255,.22)",
-  boxShadow: "0 10px 30px rgba(0,0,0,.18)",
-};
-const SHADOW = "0 2px 10px rgba(0,0,0,.55)";
-
-// presenter frame geometry (keeps face/body clear of all graphics)
+// ---------- presenter frame geometry ----------
 const FRAME_SCALE = 0.9;
 const FRAME_W = 1080 * FRAME_SCALE;
 const FRAME_H = 1920 * FRAME_SCALE;
 const FRAME_TOP = 1920 - FRAME_H;
 
+// ---------- top bar ----------
 const TopBar: React.FC = () => {
   const frame = useCurrentFrame();
   const o = interpolate(frame, [0, 10], [0, 1], clamp);
+  const ring = (frame % 45) / 45;
   return (
     <div
       style={{
         position: "absolute",
-        top: 34,
+        top: 32,
         left: 40,
         right: 40,
-        height: 96,
+        height: 92,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -138,55 +150,92 @@ const TopBar: React.FC = () => {
       }}
     >
       <div style={{ ...GLASS, borderRadius: 22, padding: "8px 20px", display: "flex", alignItems: "center" }}>
-        <Img src={staticFile("gtec_logo.png")} style={{ height: 70 }} />
+        <Img src={staticFile("gtec_logo.png")} style={{ height: 66 }} />
       </div>
-      <div
-        style={{
-          ...GLASS,
-          background: "rgba(227,20,27,.62)",
-          border: "1.5px solid rgba(255,255,255,.35)",
-          color: "white",
-          borderRadius: 999,
-          padding: "10px 24px 10px 12px",
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          fontFamily: MONT,
-          fontWeight: 800,
-          fontSize: 32,
-          letterSpacing: 1,
-          textShadow: SHADOW,
-        }}
-      >
+      <div style={{ position: "relative" }}>
         <div
           style={{
-            background: "white",
+            position: "absolute",
+            inset: 0,
             borderRadius: 999,
-            width: 46,
-            height: 46,
+            border: `3px solid ${P.red1}`,
+            transform: `scale(${1 + ring * 0.25})`,
+            opacity: 0.8 * (1 - ring),
+          }}
+        />
+        <div
+          style={{
+            background: RED_GRAD,
+            color: "white",
+            borderRadius: 999,
+            padding: "8px 26px 8px 10px",
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
+            gap: 12,
+            fontFamily: DISPLAY,
+            fontSize: 46,
+            letterSpacing: 2,
+            boxShadow: "0 8px 26px rgba(196,0,15,.45), inset 0 1px 0 rgba(255,255,255,.35)",
           }}
         >
-          <Ico name="phone" size={28} color={C.red} />
+          <div
+            style={{
+              background: "white",
+              borderRadius: 999,
+              width: 50,
+              height: 50,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ico name="phone" size={28} color={P.red2} />
+          </div>
+          <span style={{ paddingTop: 4 }}>{PHONE_DISPLAY}</span>
         </div>
-        {PHONE_DISPLAY}
       </div>
     </div>
   );
 };
 
-const Dots: React.FC<{ active: number }> = ({ active }) => (
-  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+// ---------- header with block reveal ----------
+const BlockReveal: React.FC<{ delay: number; children: React.ReactNode; color?: string }> = ({
+  delay,
+  children,
+  color = P.red1,
+}) => {
+  const frame = useCurrentFrame();
+  const p = interpolate(frame - delay, [0, 14], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  // block grows 0->100% then shrinks from left 0->100%
+  const grow = Math.min(1, p * 2);
+  const shrink = Math.max(0, p * 2 - 1);
+  return (
+    <div style={{ position: "relative", display: "inline-block" }}>
+      <div style={{ opacity: shrink > 0 ? 1 : 0 }}>{children}</div>
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: `${shrink * 100}%`,
+          width: `${(grow - shrink) * 100}%`,
+          background: color,
+        }}
+      />
+    </div>
+  );
+};
+
+const Progress: React.FC<{ active: number }> = ({ active }) => (
+  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
     {Array.from({ length: TOTAL_VACANCIES }).map((_, i) => (
       <div
         key={i}
         style={{
-          width: i + 1 === active ? 34 : 12,
-          height: 12,
-          borderRadius: 6,
-          background: i + 1 <= active ? C.red : "rgba(255,255,255,.45)",
+          width: i + 1 === active ? 44 : 22,
+          height: 8,
+          borderRadius: 4,
+          background: i + 1 < active ? "rgba(255,255,255,.75)" : i + 1 === active ? GOLD_GRAD : "rgba(255,255,255,.25)",
         }}
       />
     ))}
@@ -196,209 +245,224 @@ const Dots: React.FC<{ active: number }> = ({ active }) => (
 const HeaderCard: React.FC<{ card: Card }> = ({ card }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const sp = spring({ frame: frame - 6, fps, config: { damping: 16, mass: 0.7 } });
-  const titleSp = spring({ frame: frame - 12, fps, config: { damping: 18 } });
-  const roleSp = card.role ? spring({ frame: frame - f(card.role.t), fps, config: { damping: 15 } }) : 0;
+  const sp = spring({ frame: frame - 4, fps, config: { damping: 16, mass: 0.7 } });
+  const roleSp = card.role ? spring({ frame: frame - f(card.role.t), fps, config: { damping: 13 } }) : 0;
   const long = card.title.length > 24;
+  const numSp = spring({ frame: frame - 8, fps, config: { damping: 18 } });
   return (
     <div
       style={{
         ...GLASS,
         position: "relative",
-        borderRadius: 26,
-        padding: "18px 28px 20px 32px",
-        transform: `translateY(${interpolate(sp, [0, 1], [-40, 0])}px)`,
+        borderRadius: 28,
+        padding: "18px 28px 22px 30px",
+        transform: `translateY(${interpolate(sp, [0, 1], [-50, 0])}px)`,
         opacity: sp,
         overflow: "hidden",
-        borderLeft: `8px solid ${C.red}`,
       }}
     >
+      {/* gradient top line */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: `linear-gradient(90deg, ${P.red1}, ${P.gold1}, ${P.electric})` }} />
+      {/* giant outlined index number */}
+      {card.tagNo ? (
+        <div
+          style={{
+            position: "absolute",
+            right: 18,
+            top: -26,
+            fontFamily: DISPLAY,
+            fontSize: 250,
+            lineHeight: 1,
+            color: "transparent",
+            WebkitTextStroke: "2.5px rgba(255,255,255,.17)",
+            transform: `translateX(${interpolate(numSp, [0, 1], [80, 0])}px)`,
+            opacity: numSp,
+          }}
+        >
+          {String(card.tagNo).padStart(2, "0")}
+        </div>
+      ) : null}
+      {/* shine */}
       <div
         style={{
           position: "absolute",
           top: 0,
           bottom: 0,
-          width: 160,
-          left: interpolate(frame, [10, 40], [-200, 1100], clamp),
-          background: "linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent)",
+          width: 180,
+          left: interpolate(frame, [14, 44], [-240, 1150], clamp),
+          background: "linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent)",
           transform: "skewX(-20deg)",
         }}
       />
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
         <div
           style={{
-            background: "rgba(227,20,27,.85)",
+            background: RED_GRAD,
             color: "white",
-            fontFamily: MONT,
-            fontWeight: 800,
-            fontSize: 24,
-            letterSpacing: 4,
-            padding: "6px 16px",
-            borderRadius: 9,
+            fontFamily: DISPLAY,
+            fontSize: 34,
+            letterSpacing: 5,
+            padding: "4px 16px 0",
+            borderRadius: 8,
+            boxShadow: "0 6px 16px rgba(196,0,15,.4)",
           }}
         >
           {card.tag}
-          {card.tagNo ? <span style={{ opacity: 0.75 }}> / 0{TOTAL_VACANCIES}</span> : null}
+          {card.tagNo ? ` ${String(card.tagNo).padStart(2, "0")}/${String(TOTAL_VACANCIES).padStart(2, "0")}` : ""}
         </div>
-        {card.tagNo ? <Dots active={card.tagNo} /> : null}
+        {card.tagNo ? <Progress active={card.tagNo} /> : null}
       </div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 20,
-          marginTop: 14,
-          opacity: titleSp,
-          transform: `translateX(${interpolate(titleSp, [0, 1], [-40, 0])}px)`,
-        }}
-      >
+      <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 16, position: "relative" }}>
         {card.logo ? (
-          <div style={{ background: "rgba(5,7,13,.85)", borderRadius: 16, padding: "4px 12px" }}>
-            <Img src={staticFile(card.logo)} style={{ height: 92 }} />
-          </div>
+          <BlockReveal delay={10}>
+            <div style={{ background: "rgba(5,7,13,.9)", borderRadius: 16, padding: "4px 12px" }}>
+              <Img src={staticFile(card.logo)} style={{ height: 92 }} />
+            </div>
+          </BlockReveal>
         ) : (
           <>
             {card.initials ? (
               <div
                 style={{
-                  minWidth: 88,
-                  height: 88,
-                  borderRadius: 999,
-                  background: "rgba(255,255,255,.92)",
-                  color: C.navy,
-                  fontFamily: MONT,
-                  fontWeight: 900,
-                  fontSize: card.initials.length > 1 ? 34 : 44,
+                  minWidth: 86,
+                  height: 86,
+                  borderRadius: 24,
+                  background: GOLD_GRAD,
+                  color: P.navy,
+                  fontFamily: DISPLAY,
+                  fontSize: card.initials.length > 1 ? 46 : 56,
+                  paddingTop: 6,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  border: `4px solid ${C.red}`,
+                  transform: `rotate(${interpolate(sp, [0, 1], [-25, 0])}deg) scale(${sp})`,
+                  boxShadow: "0 8px 22px rgba(255,159,28,.35)",
                 }}
               >
                 {card.initials}
               </div>
             ) : null}
-            <div
-              style={{
-                fontFamily: MONT,
-                fontWeight: 800,
-                fontSize: long ? 46 : 56,
-                lineHeight: 1.08,
-                color: "white",
-                textShadow: SHADOW,
-              }}
-            >
-              {card.title}
-            </div>
+            <BlockReveal delay={10}>
+              <div
+                style={{
+                  fontFamily: UI,
+                  fontWeight: 800,
+                  fontSize: long ? 44 : 54,
+                  lineHeight: 1.1,
+                  color: "white",
+                  textShadow: SHADOW,
+                  maxWidth: card.initials ? 760 : 900,
+                }}
+              >
+                {card.title}
+              </div>
+            </BlockReveal>
           </>
         )}
       </div>
       {card.role && roleSp > 0.001 ? (
         <div
           style={{
-            marginTop: 12,
+            marginTop: 14,
+            display: "inline-flex",
+            position: "relative",
+            overflow: "hidden",
+            background: GOLD_GRAD,
+            borderRadius: 12,
+            padding: "6px 18px",
+            transform: `scale(${interpolate(roleSp, [0, 1], [0.6, 1])})`,
+            transformOrigin: "left center",
             opacity: roleSp,
-            transform: `translateY(${interpolate(roleSp, [0, 1], [18, 0])}px)`,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
+            boxShadow: "0 8px 22px rgba(255,159,28,.35)",
           }}
         >
-          <div style={{ width: 7, alignSelf: "stretch", background: C.gold, borderRadius: 4 }} />
           <div
             style={{
-              fontFamily: MONT,
+              fontFamily: UI,
               fontWeight: 800,
-              fontSize: card.role.text.length > 28 ? 32 : 42,
-              color: C.gold,
-              lineHeight: 1.15,
-              textShadow: SHADOW,
+              fontSize: card.role.text.length > 28 ? 28 : 36,
+              color: P.navy,
+              lineHeight: 1.2,
             }}
           >
             {card.role.text}
           </div>
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              width: 70,
+              left: interpolate(frame - f(card.role.t), [6, 26], [-100, 900], clamp),
+              background: "linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent)",
+              transform: "skewX(-20deg)",
+            }}
+          />
         </div>
       ) : null}
     </div>
   );
 };
 
-const DetailCell: React.FC<{ row: Row; wide: boolean }> = ({ row, wide }) => {
+const DetailCell: React.FC<{ row: Row }> = ({ row }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const sp = spring({ frame: frame - f(row.t), fps, config: { damping: 15, mass: 0.6 } });
-  const subSp =
-    row.sub !== undefined ? spring({ frame: frame - f(row.subT ?? row.t), fps, config: { damping: 16 } }) : 0;
+  const local = frame - f(row.t);
+  const sp = spring({ frame: local, fps, config: { damping: 14, mass: 0.6 } });
+  const subSp = row.sub !== undefined ? spring({ frame: frame - f(row.subT ?? row.t), fps, config: { damping: 16 } }) : 0;
   if (sp <= 0.001) return null;
   const hl = row.highlight;
+  const glow = interpolate(local, [0, 8, 30], [0, 1, 0.25], clamp);
   return (
     <div
       style={{
         ...GLASS,
-        background: hl ? "rgba(227,20,27,.58)" : GLASS.background,
-        border: hl ? "1.5px solid rgba(255,255,255,.4)" : GLASS.border,
-        gridColumn: wide ? "1 / span 2" : undefined,
+        background: hl ? "linear-gradient(135deg, rgba(255,59,59,.78), rgba(196,0,15,.6))" : GLASS.background,
+        border: `1.5px solid ${hl ? "rgba(255,255,255,.45)" : `rgba(255,213,74,${0.2 + glow * 0.6})`}`,
         display: "flex",
         alignItems: "center",
-        gap: 16,
-        padding: "14px 16px",
+        gap: 14,
+        padding: "12px 14px",
         borderRadius: 20,
         opacity: sp,
-        transform: `translateY(${interpolate(sp, [0, 1], [26, 0])}px) scale(${interpolate(sp, [0, 1], [0.92, 1])})`,
+        filter: `blur(${interpolate(sp, [0, 1], [8, 0])}px)`,
+        transform: `translateY(${interpolate(sp, [0, 1], [30, 0])}px) scale(${interpolate(sp, [0, 1], [0.9, 1])})`,
       }}
     >
       <div
         style={{
-          width: 52,
-          height: 52,
-          minWidth: 52,
-          borderRadius: 999,
-          background: hl ? "white" : "rgba(227,20,27,.9)",
+          width: 54,
+          height: 54,
+          minWidth: 54,
+          borderRadius: 16,
+          background: hl ? "white" : RED_GRAD,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          transform: `rotate(${interpolate(sp, [0, 1], [-90, 0])}deg)`,
+          boxShadow: hl ? "none" : `0 0 ${10 + glow * 18}px rgba(255,59,59,${0.35 + glow * 0.4})`,
+          transform: `rotate(${interpolate(sp, [0, 1], [-120, 0])}deg)`,
         }}
       >
-        <Ico name={row.icon} size={30} color={hl ? C.red : "white"} />
+        <Ico name={row.icon} size={30} color={hl ? P.red2 : "white"} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <div
-          style={{
-            fontFamily: MONT,
-            fontWeight: 700,
-            fontSize: 17,
-            letterSpacing: 2.2,
-            textTransform: "uppercase",
-            color: "rgba(255,255,255,.78)",
-          }}
-        >
+        <div style={{ fontFamily: DISPLAY, fontSize: 23, letterSpacing: 3, color: hl ? "rgba(255,255,255,.9)" : P.gold1, lineHeight: 1 }}>
           {row.label}
         </div>
-        <div
-          style={{
-            fontFamily: MONT,
-            fontWeight: 800,
-            fontSize: hl && wide ? 48 : 29,
-            color: "white",
-            lineHeight: 1.12,
-            textShadow: SHADOW,
-            letterSpacing: hl && wide ? 2 : 0,
-          }}
-        >
+        <div style={{ fontFamily: UI, fontWeight: 700, fontSize: 27, color: "white", lineHeight: 1.15, textShadow: SHADOW, marginTop: 2 }}>
           {row.value}
         </div>
         {row.sub && subSp > 0.001 ? (
           <div
             style={{
-              fontFamily: MONT,
+              fontFamily: UI,
               fontWeight: 600,
-              fontSize: 20,
-              lineHeight: 1.2,
-              color: C.gold,
-              marginTop: 4,
+              fontSize: 19,
+              lineHeight: 1.25,
+              color: "rgba(255,255,255,.85)",
+              marginTop: 3,
               opacity: subSp,
-              textShadow: SHADOW,
+              transform: `translateX(${interpolate(subSp, [0, 1], [-14, 0])}px)`,
             }}
           >
             {row.sub}
@@ -410,59 +474,84 @@ const DetailCell: React.FC<{ row: Row; wide: boolean }> = ({ row, wide }) => {
 };
 
 const InfoStack: React.FC<{ card: Card }> = ({ card }) => (
-  <div
-    style={{
-      position: "absolute",
-      top: 146,
-      left: 40,
-      right: 40,
-      display: "flex",
-      flexDirection: "column",
-      gap: 12,
-    }}
-  >
+  <div style={{ position: "absolute", top: 140, left: 40, right: 40, display: "flex", flexDirection: "column", gap: 12 }}>
     <HeaderCard card={card} />
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-      {card.rows.map((r, i) => (
-        <DetailCell key={i} row={r} wide={card.rows.length === 1} />
-      ))}
-    </div>
+    {card.rows.length ? (
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        {card.rows.map((r, i) => (
+          <DetailCell key={i} row={r} />
+        ))}
+      </div>
+    ) : null}
   </div>
 );
 
-const Captions: React.FC<{ cues: Cue[] }> = ({ cues }) => {
+// ---------- kinetic captions ----------
+const KEYWORDS = new Set(
+  [
+    "honda", "showroom", "hitech", "autocare", "megha", "group", "companies", "infopark", "sineway", "solar",
+    "premium", "techno", "lab", "institute", "perumbavoor", "perumbavoor.", "iringole", "arackappady", "kalady",
+    "ai", "ml", "tally", "accounts", "accounting", "office", "staff", "sales", "executive", "manager", "freshers",
+    "experienced", "free", "cv", "g-tec", "work-from-home", "6", "1", "one", "two", "software", "administration",
+    "male", "female", "vacancies", "first", "second", "third", "fourth", "fifth", "last",
+  ].map((w) => w.toLowerCase()),
+);
+const clean = (w: string) => w.toLowerCase().replace(/[.,:!?']/g, "").replace(/s$/, "");
+const isKey = (w: string) => KEYWORDS.has(w.toLowerCase().replace(/[.,:!?]/g, "")) || KEYWORDS.has(clean(w));
+
+const Captions: React.FC<{ cues: Cue[]; lift?: number }> = ({ cues, lift = 0 }) => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   const t = frame / FPS;
   const cue = cues.find((c) => t >= c.s && t < c.e);
   if (!cue) return null;
   const local = frame - f(cue.s);
-  const o = interpolate(local, [0, 5], [0, 1], clamp);
-  const y = interpolate(local, [0, 6], [12, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const heavy = "0 0 3px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.9), 0 4px 18px rgba(0,0,0,.7)";
+  const words = cue.en.split(" ");
+  const span = Math.max(6, f(cue.e - cue.s) * 0.55);
+  const per = span / words.length;
+  const mlO = interpolate(local, [3, 10], [0, 1], clamp);
+  const heavy = "0 0 3px rgba(0,0,0,.9), 0 3px 8px rgba(0,0,0,.85), 0 6px 22px rgba(0,0,0,.6)";
   return (
-    <div
-      style={{
-        position: "absolute",
-        left: 30,
-        right: 30,
-        bottom: 26,
-        textAlign: "center",
-        opacity: o,
-        transform: `translateY(${y}px)`,
-      }}
-    >
-      <div style={{ fontFamily: MONT, fontWeight: 800, fontSize: 33, lineHeight: 1.2, color: "white", textShadow: heavy }}>
-        {cue.en}
+    <div style={{ position: "absolute", left: 26, right: 26, bottom: 26 + lift, textAlign: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 11, rowGap: 4 }}>
+        {words.map((w, i) => {
+          const s = spring({ frame: local - i * per, fps, config: { damping: 12, mass: 0.5 } });
+          const key = isKey(w);
+          return (
+            <span
+              key={i}
+              style={{
+                display: "inline-block",
+                fontFamily: UI,
+                fontWeight: 800,
+                fontSize: 37,
+                lineHeight: 1.25,
+                color: key ? P.navy : "white",
+                background: key ? GOLD_GRAD : "transparent",
+                padding: key ? "0 8px" : 0,
+                borderRadius: 8,
+                textShadow: key ? "none" : heavy,
+                boxShadow: key ? "0 4px 14px rgba(0,0,0,.35)" : "none",
+                opacity: s,
+                transform: `translateY(${interpolate(s, [0, 1], [18, 0])}px) scale(${interpolate(s, [0, 1], [0.7, 1])}) rotate(${key ? -1.5 : 0}deg)`,
+              }}
+            >
+              {w}
+            </span>
+          );
+        })}
       </div>
       <div
         style={{
           fontFamily: MAL,
           fontWeight: 700,
-          fontSize: 29,
-          lineHeight: 1.38,
-          color: C.gold,
-          marginTop: 4,
+          fontSize: 32,
+          lineHeight: 1.35,
+          color: P.gold1,
+          marginTop: 6,
           textShadow: heavy,
+          opacity: mlO,
+          transform: `translateY(${interpolate(mlO, [0, 1], [10, 0])}px)`,
         }}
       >
         {cue.ml}
@@ -471,21 +560,130 @@ const Captions: React.FC<{ cues: Cue[] }> = ({ cues }) => {
   );
 };
 
-// ---------- segments ----------
-const PresenterFrame: React.FC<{ seg: Extract<Segment, { kind: "talk" }> }> = ({ seg }) => {
+// ---------- bottom CTA (outro: "number shown below") ----------
+const BottomCTA: React.FC = () => {
   const frame = useCurrentFrame();
-  const zoom = interpolate(frame, [0, seg.dur], [1.0, 1.03]);
-  const vol = (fr: number) => interpolate(fr, [0, 4, seg.dur - 5, seg.dur], [0, 1, 1, 0], clamp);
+  const { fps } = useVideoConfig();
+  const sp = spring({ frame, fps, config: { damping: 13 } });
+  const ring = ((frame + 10) % 36) / 36;
+  const shake = frame < 30 ? Math.sin(frame * 1.6) * 10 * (1 - frame / 30) : 0;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 40,
+        right: 40,
+        bottom: 26,
+        transform: `translateY(${interpolate(sp, [0, 1], [220, 0])}px)`,
+      }}
+    >
+      <div
+        style={{
+          background: "linear-gradient(135deg, rgba(255,59,59,.88), rgba(196,0,15,.82))",
+          backdropFilter: "blur(14px)",
+          WebkitBackdropFilter: "blur(14px)",
+          border: "2px solid rgba(255,255,255,.45)",
+          borderRadius: 30,
+          padding: "16px 26px",
+          display: "flex",
+          alignItems: "center",
+          gap: 24,
+          boxShadow: "0 18px 50px rgba(196,0,15,.5)",
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            width: 140,
+            left: interpolate(frame % 75, [0, 40], [-200, 1200], clamp),
+            background: "linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent)",
+            transform: "skewX(-20deg)",
+          }}
+        />
+        <div style={{ position: "relative", width: 104, height: 104, minWidth: 104 }}>
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              borderRadius: 999,
+              border: "4px solid white",
+              transform: `scale(${1 + ring * 0.45})`,
+              opacity: 1 - ring,
+            }}
+          />
+          <div
+            style={{
+              width: 104,
+              height: 104,
+              borderRadius: 999,
+              background: "white",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transform: `rotate(${shake}deg)`,
+            }}
+          >
+            <Ico name="phone" size={58} color={P.red2} />
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 14, color: P.gold1, lineHeight: 1 }}>
+            <span style={{ fontFamily: DISPLAY, fontSize: 38, letterSpacing: 5 }}>SEND YOUR CV</span>
+            <span style={{ fontFamily: MAL, fontWeight: 700, fontSize: 30 }}>· സിവി അയക്കൂ</span>
+          </div>
+          <div style={{ fontFamily: DISPLAY, fontSize: 112, color: "white", lineHeight: 0.95, letterSpacing: 4, textShadow: SHADOW }}>
+            {PHONE_DISPLAY}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ---------- presenter ----------
+const zoomAt = (seg: Talk, t: number) => {
+  // punch-in on every jump cut and on alternate caption changes (keeps pace lively, hides cuts)
+  const marks = [...(seg.cuts ?? []), ...seg.cues.filter((_, i) => i > 0 && i % 2 === 0).map((c) => c.s)]
+    .sort((a, b) => a - b)
+    .filter((m, i, arr) => i === 0 || m - arr[i - 1] > 1.0);
+  const n = marks.filter((m) => m <= t).length;
+  return n % 2 === 1 ? 1.09 : 1.0;
+};
+
+const PresenterFrame: React.FC<{ seg: Talk }> = ({ seg }) => {
+  const frame = useCurrentFrame();
+  const t = frame / FPS;
+  const zoom = zoomAt(seg, t) * interpolate(frame, [0, seg.dur], [1.0, 1.025]);
+  const vol = (fr: number) => interpolate(fr, [0, 3, seg.dur - 4, seg.dur], [0, 1, 1, 0], clamp);
+  const rot = frame * 1.2;
   return (
     <>
-      {/* blurred ambient background from the same shot */}
-      <AbsoluteFill style={{ transform: "scale(1.25)", filter: "blur(38px) brightness(.55) saturate(1.2)" }}>
+      <AbsoluteFill style={{ transform: "scale(1.25)", filter: "blur(40px) brightness(.5) saturate(1.3)" }}>
         <OffthreadVideo muted src={staticFile(seg.clip)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </AbsoluteFill>
       <AbsoluteFill
-        style={{ background: "linear-gradient(180deg, rgba(10,26,79,.55) 0%, rgba(10,26,79,.25) 40%, rgba(10,26,79,.35) 100%)" }}
+        style={{
+          background: `radial-gradient(circle at ${20 + Math.sin(frame / 40) * 10}% 15%, rgba(255,59,59,.35), transparent 45%), radial-gradient(circle at ${80 + Math.cos(frame / 50) * 10}% 30%, rgba(77,139,255,.35), transparent 50%), linear-gradient(180deg, rgba(7,18,58,.6), rgba(7,18,58,.35))`,
+        }}
       />
-      {/* framed presenter */}
+      {/* animated gradient border glow */}
+      <div
+        style={{
+          position: "absolute",
+          left: (1080 - FRAME_W) / 2 - 4,
+          top: FRAME_TOP - 4,
+          width: FRAME_W + 8,
+          height: FRAME_H + 60,
+          borderRadius: "42px 42px 0 0",
+          background: `conic-gradient(from ${rot}deg, ${P.red1}, ${P.gold1}, ${P.electric}, ${P.red1})`,
+          filter: "blur(2px)",
+          opacity: 0.9,
+        }}
+      />
       <div
         style={{
           position: "absolute",
@@ -496,165 +694,121 @@ const PresenterFrame: React.FC<{ seg: Extract<Segment, { kind: "talk" }> }> = ({
           borderRadius: "38px 38px 0 0",
           overflow: "hidden",
           boxShadow: "0 -6px 40px rgba(0,0,0,.45)",
-          border: "2px solid rgba(255,255,255,.18)",
+          background: "black",
         }}
       >
-        <div style={{ width: FRAME_W, height: FRAME_H, transform: `scale(${zoom})`, transformOrigin: "50% 38%" }}>
-          <OffthreadVideo
-            src={staticFile(seg.clip)}
-            volume={vol}
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
+        <div style={{ width: FRAME_W, height: FRAME_H, transform: `scale(${zoom})`, transformOrigin: "50% 40%" }}>
+          <OffthreadVideo src={staticFile(seg.clip)} volume={vol} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         </div>
-        {/* gentle vignette for depth */}
-        <AbsoluteFill
-          style={{ background: "radial-gradient(ellipse 80% 70% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }}
-        />
+        <AbsoluteFill style={{ background: "radial-gradient(ellipse 80% 70% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.38) 100%)" }} />
       </div>
-      {/* top shade where graphics sit (ceiling area only) + soft bottom shade for captions */}
-      <AbsoluteFill
-        style={{ background: "linear-gradient(180deg, rgba(6,14,45,.55) 0%, rgba(6,14,45,.2) 28%, rgba(6,14,45,0) 38%)" }}
-      />
-      <AbsoluteFill style={{ background: "linear-gradient(0deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 14%)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(4,10,35,.55) 0%, rgba(4,10,35,.18) 28%, rgba(4,10,35,0) 38%)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(0deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,0) 16%)" }} />
     </>
   );
 };
 
-const Talk: React.FC<{ seg: Extract<Segment, { kind: "talk" }> }> = ({ seg }) => {
+const TalkSeg: React.FC<{ seg: Talk }> = ({ seg }) => {
   const card = cardFor(seg);
   const isOutro = seg.id === "outro";
+  const ctaFrom = isOutro ? f(seg.cues[seg.cues.length - 1].s) : 0;
+  const frame = useCurrentFrame();
   return (
-    <AbsoluteFill style={{ background: C.navy }}>
+    <AbsoluteFill style={{ background: P.navy }}>
       <PresenterFrame seg={seg} />
       {isOutro ? (
-        <Sequence from={6} durationInFrames={68} layout="none">
+        <Sequence from={6} durationInFrames={66} layout="none">
           <BrollCutaway />
         </Sequence>
       ) : null}
       <TopBar />
       {card ? <InfoStack card={card} /> : null}
-      <Captions cues={seg.cues} />
+      {isOutro && frame >= ctaFrom ? (
+        <Sequence from={ctaFrom} layout="none">
+          <BottomCTA />
+        </Sequence>
+      ) : null}
+      <Captions cues={seg.cues} lift={isOutro && frame >= ctaFrom ? 200 : 0} />
     </AbsoluteFill>
   );
 };
-
 
 const BrollCutaway: React.FC = () => {
   const frame = useCurrentFrame();
-  const o = interpolate(frame, [0, 6, 60, 68], [0, 1, 1, 0], clamp);
+  const o = interpolate(frame, [0, 6, 58, 66], [0, 1, 1, 0], clamp);
   return (
     <AbsoluteFill style={{ opacity: o }}>
-      <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, 68], [1.08, 1.18])})` }}>
-        <OffthreadVideo
-          muted
-          src={staticFile("g/20261202_162500.mp4")}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
+      <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, 66], [1.08, 1.2])})` }}>
+        <OffthreadVideo muted src={staticFile("g/20261202_162500.mp4")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </AbsoluteFill>
-      <div
-        style={{
-          position: "absolute",
-          top: 1010,
-          left: 0,
-          right: 0,
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        <div
-          style={{
-            background: C.red,
-            color: "white",
-            fontFamily: MONT,
-            fontWeight: 800,
-            fontSize: 40,
-            letterSpacing: 3,
-            padding: "14px 30px",
-            borderRadius: 14,
-            transform: `translateY(${interpolate(frame, [4, 16], [30, 0], clamp)}px)`,
-            opacity: interpolate(frame, [4, 14], [0, 1], clamp),
-          }}
-        >
-          PLACEMENT SUCCESS STORIES
-        </div>
+      <div style={{ position: "absolute", top: 1000, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
+        <BlockReveal delay={4}>
+          <div style={{ background: RED_GRAD, color: "white", fontFamily: DISPLAY, fontSize: 64, letterSpacing: 5, padding: "8px 30px 2px" }}>
+            PLACEMENT SUCCESS STORIES
+          </div>
+        </BlockReveal>
       </div>
     </AbsoluteFill>
   );
 };
 
+// ---------- hook ----------
 const Hook: React.FC<{ dur: number }> = ({ dur }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-    const logoSp = spring({ frame: frame - 2, fps, config: { damping: 14 } });
-  const subSp = spring({ frame: frame - 34, fps, config: { damping: 16 } });
-  const tagSp = spring({ frame: frame - 48, fps, config: { damping: 16 } });
+  const logoSp = spring({ frame: frame - 2, fps, config: { damping: 14 } });
+  const pill = spring({ frame: frame - 26, fps, config: { damping: 13 } });
+  const sub = spring({ frame: frame - 36, fps, config: { damping: 16 } });
   return (
-    <AbsoluteFill style={{ background: C.navy }}>
-      <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, dur], [1.15, 1.0])})` }}>
-        <OffthreadVideo
-          muted
-          playbackRate={0.68}
-          src={staticFile("g/20261202_162444.mp4")}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
+    <AbsoluteFill style={{ background: P.navy }}>
+      <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, dur], [1.18, 1.0])})` }}>
+        <OffthreadVideo muted playbackRate={0.75} src={staticFile("g/20261202_162444.mp4")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </AbsoluteFill>
-      <AbsoluteFill
-        style={{
-          background:
-            "linear-gradient(0deg, rgba(10,26,79,.97) 0%, rgba(10,26,79,.85) 38%, rgba(10,26,79,0) 62%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: 70,
-          left: 0,
-          right: 0,
-          display: "flex",
-          justifyContent: "center",
-          transform: `scale(${logoSp})`,
-          opacity: logoSp,
-        }}
-      >
-        <div style={{ background: C.navy, borderRadius: 28, padding: "14px 30px", boxShadow: "0 10px 30px rgba(0,0,0,.4)" }}>
+      <AbsoluteFill style={{ background: "linear-gradient(0deg, rgba(7,18,58,.98) 0%, rgba(7,18,58,.85) 40%, rgba(7,18,58,0) 64%)" }} />
+      <div style={{ position: "absolute", top: 70, left: 0, right: 0, display: "flex", justifyContent: "center", transform: `scale(${logoSp})`, opacity: logoSp }}>
+        <div style={{ ...GLASS, borderRadius: 28, padding: "14px 30px" }}>
           <Img src={staticFile("gtec_logo.png")} style={{ height: 120 }} />
         </div>
       </div>
-      <div style={{ position: "absolute", left: 60, right: 60, top: 1080 }}>
-        <div
-          style={{
-            display: "inline-block",
-            background: C.red,
-            color: "white",
-            fontFamily: MONT,
-            fontWeight: 800,
-            fontSize: 32,
-            letterSpacing: 6,
-            padding: "10px 22px",
-            borderRadius: 10,
-            opacity: interpolate(frame, [6, 14], [0, 1], clamp),
-            transform: `translateX(${interpolate(frame, [6, 16], [-60, 0], { ...clamp, easing: Easing.out(Easing.cubic) })}px)`,
-          }}
-        >
-          G-TEC PLACEMENT CELL
-        </div>
-        <div style={{ marginTop: 20 }}>
-          {["JOB", "VACANCIES"].map((w, wi) => (
-            <div key={wi} style={{ display: "flex", whiteSpace: "nowrap" }}>
+      <div style={{ position: "absolute", left: 60, right: 60, top: 1040 }}>
+        <BlockReveal delay={4}>
+          <div style={{ background: RED_GRAD, color: "white", fontFamily: DISPLAY, fontSize: 44, letterSpacing: 8, padding: "6px 22px 0" }}>
+            G-TEC PLACEMENT CELL
+          </div>
+        </BlockReveal>
+        {["JOB", "VACANCIES"].map((w, wi) => (
+          <div key={wi} style={{ position: "relative", height: wi === 0 ? 210 : 200, marginTop: wi === 0 ? 10 : -20 }}>
+            {/* outlined echo */}
+            <div
+              style={{
+                position: "absolute",
+                left: interpolate(frame, [8, dur], [14, 30]),
+                top: 8,
+                fontFamily: DISPLAY,
+                fontSize: wi === 0 ? 240 : 210,
+                lineHeight: 1,
+                color: "transparent",
+                WebkitTextStroke: "2px rgba(255,213,74,.45)",
+                opacity: interpolate(frame, [14 + wi * 5, 22 + wi * 5], [0, 1], clamp),
+              }}
+            >
+              {w}
+            </div>
+            <div style={{ position: "absolute", left: 0, top: 0, display: "flex" }}>
               {w.split("").map((ch, ci) => {
-                const i = wi * 4 + ci;
-                const s = spring({ frame: frame - 10 - i * 1.6, fps, config: { damping: 12, mass: 0.6 } });
+                const s = spring({ frame: frame - 8 - (wi * 3 + ci) * 1.5, fps, config: { damping: 11, mass: 0.6 } });
                 return (
                   <span
                     key={ci}
                     style={{
-                      fontFamily: MONT,
-                      fontWeight: 900,
-                      fontSize: wi === 0 ? 150 : 132,
-                      lineHeight: 1.02,
-                      color: wi === 0 ? C.gold : "white",
+                      fontFamily: DISPLAY,
+                      fontSize: wi === 0 ? 240 : 210,
+                      lineHeight: 1,
                       display: "inline-block",
-                      transform: `translateY(${interpolate(s, [0, 1], [80, 0])}px)`,
+                      background: wi === 0 ? GOLD_GRAD : "linear-gradient(180deg,#fff,#cfd8ff)",
+                      WebkitBackgroundClip: "text",
+                      color: "transparent",
+                      transform: `translateY(${interpolate(s, [0, 1], [120, 0])}px) scaleY(${interpolate(s, [0, 1], [1.4, 1])})`,
                       opacity: s,
                     }}
                   >
@@ -663,32 +817,26 @@ const Hook: React.FC<{ dur: number }> = ({ dur }) => {
                 );
               })}
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
         <div
           style={{
-            marginTop: 26,
-            fontFamily: MONT,
+            display: "inline-block",
+            marginTop: 20,
+            background: "white",
+            color: P.navy,
+            fontFamily: UI,
             fontWeight: 800,
-            fontSize: 54,
-            color: C.gold,
-            opacity: subSp,
-            transform: `translateY(${interpolate(subSp, [0, 1], [30, 0])}px)`,
+            fontSize: 46,
+            padding: "8px 26px",
+            borderRadius: 14,
+            transform: `scale(${pill})`,
+            transformOrigin: "left center",
           }}
         >
           6 Companies Hiring Now
         </div>
-        <div
-          style={{
-            marginTop: 16,
-            fontFamily: MONT,
-            fontWeight: 600,
-            fontSize: 36,
-            color: "white",
-            opacity: tagSp,
-            letterSpacing: 1,
-          }}
-        >
+        <div style={{ marginTop: 18, fontFamily: UI, fontWeight: 600, fontSize: 36, color: "white", opacity: sub, letterSpacing: 1 }}>
           Freshers & Experienced Candidates
         </div>
       </div>
@@ -696,182 +844,155 @@ const Hook: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
+// ---------- end screen ----------
 const EndScreen: React.FC<{ dur: number }> = ({ dur }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const logoSp = spring({ frame: frame - 4, fps, config: { damping: 14 } });
-  const h1 = spring({ frame: frame - 14, fps, config: { damping: 16 } });
   const h2 = spring({ frame: frame - 22, fps, config: { damping: 16 } });
-  const num = spring({ frame: frame - 34, fps, config: { damping: 11, mass: 0.8 } });
-  const foot = spring({ frame: frame - 52, fps, config: { damping: 18 } });
+  const num = spring({ frame: frame - 32, fps, config: { damping: 11, mass: 0.8 } });
+  const foot = spring({ frame: frame - 50, fps, config: { damping: 18 } });
   const pulse = frame > 50 ? (Math.sin((frame - 50) / 7) + 1) / 2 : 0;
-  const ring = ((frame - 45) % 40) / 40;
-  const digits = PHONE_DISPLAY.split("");
+  const ring = ((frame - 45 + 400) % 40) / 40;
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(circle at 50% ${interpolate(frame, [0, dur], [30, 45])}%, ${C.navy2} 0%, ${C.navy} 60%, #050C2A 100%)`,
+        background: `radial-gradient(circle at 50% ${interpolate(frame, [0, dur], [30, 45])}%, #1B2F8F 0%, ${P.navy} 60%, #030820 100%)`,
         alignItems: "center",
+        overflow: "hidden",
       }}
     >
-      {/* moving brand stripes */}
-      {[0, 1, 2].map((i) => (
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(circle at ${15 + Math.sin(frame / 25) * 8}% 20%, rgba(255,59,59,.35), transparent 40%), radial-gradient(circle at ${85 + Math.cos(frame / 30) * 8}% 75%, rgba(77,139,255,.35), transparent 45%)`,
+        }}
+      />
+      {/* moving diagonal lines */}
+      {[0, 1, 2, 3].map((i) => (
         <div
           key={i}
           style={{
             position: "absolute",
-            width: 1600,
-            height: 26 + i * 14,
-            background: i === 1 ? "rgba(255,255,255,.06)" : "rgba(227,20,27,.55)",
-            transform: `rotate(-24deg) translateX(${interpolate(frame, [0, dur], [-300 + i * 200, 200 + i * 100])}px)`,
-            top: 300 + i * 70,
-            left: -260,
+            width: 1800,
+            height: i % 2 ? 6 : 22,
+            background: i % 2 ? GOLD_GRAD : RED_GRAD,
+            opacity: i % 2 ? 0.7 : 0.55,
+            transform: `rotate(-24deg) translateX(${interpolate(frame, [0, dur], [-250 + i * 120, 250 - i * 60])}px)`,
+            top: i < 2 ? 260 + i * 46 : 1640 + (i - 2) * 46,
+            left: -360,
           }}
         />
       ))}
-      {[0, 1].map((i) => (
-        <div
-          key={`b${i}`}
-          style={{
-            position: "absolute",
-            width: 1600,
-            height: 30 + i * 18,
-            background: i === 0 ? "rgba(227,20,27,.5)" : "rgba(255,255,255,.05)",
-            transform: `rotate(-24deg) translateX(${interpolate(frame, [0, dur], [200, -200])}px)`,
-            top: 1650 + i * 70,
-            left: -260,
-          }}
-        />
-      ))}
-      <div style={{ marginTop: 300, transform: `scale(${logoSp})`, opacity: logoSp }}>
-        <Img src={staticFile("gtec_logo.png")} style={{ height: 300 }} />
+      <div style={{ marginTop: 280, transform: `scale(${logoSp})`, opacity: logoSp }}>
+        <Img src={staticFile("gtec_logo.png")} style={{ height: 290 }} />
+      </div>
+      <div style={{ marginTop: 60, display: "flex" }}>
+        {"INTERESTED?".split("").map((ch, i) => {
+          const s = spring({ frame: frame - 12 - i * 1.4, fps, config: { damping: 12 } });
+          return (
+            <span
+              key={i}
+              style={{
+                fontFamily: DISPLAY,
+                fontSize: 190,
+                lineHeight: 1,
+                color: "white",
+                display: "inline-block",
+                opacity: s,
+                transform: `translateY(${interpolate(s, [0, 1], [80, 0])}px)`,
+                textShadow: "0 10px 40px rgba(0,0,0,.4)",
+              }}
+            >
+              {ch}
+            </span>
+          );
+        })}
       </div>
       <div
         style={{
-          marginTop: 90,
-          fontFamily: MONT,
-          fontWeight: 900,
-          fontSize: 116,
-          color: "white",
-          opacity: h1,
-          transform: `translateY(${interpolate(h1, [0, 1], [40, 0])}px)`,
-        }}
-      >
-        Interested?
-      </div>
-      <div
-        style={{
-          fontFamily: MONT,
+          fontFamily: UI,
           fontWeight: 800,
-          fontSize: 66,
-          color: C.gold,
+          fontSize: 62,
+          background: GOLD_GRAD,
+          WebkitBackgroundClip: "text",
+          color: "transparent",
           opacity: h2,
-          transform: `translateY(${interpolate(h2, [0, 1], [40, 0])}px)`,
+          transform: `translateY(${interpolate(h2, [0, 1], [30, 0])}px)`,
         }}
       >
         Contact Us Today!
       </div>
-      <div style={{ position: "relative", marginTop: 100 }}>
+      <div style={{ position: "relative", marginTop: 80 }}>
         <div
           style={{
             position: "absolute",
             inset: 0,
-            borderRadius: 40,
-            border: `6px solid ${C.red}`,
+            borderRadius: 44,
+            border: `6px solid ${P.red1}`,
             transform: `scale(${1 + ring * 0.14})`,
             opacity: frame > 45 ? 1 - ring : 0,
           }}
         />
         <div
           style={{
-            background: "white",
-            borderRadius: 40,
-            padding: "34px 50px",
-            display: "flex",
-            alignItems: "center",
-            gap: 30,
+            padding: 5,
+            borderRadius: 44,
+            background: `conic-gradient(from ${frame * 3}deg, ${P.red1}, ${P.gold1}, ${P.electric}, ${P.red1})`,
             transform: `scale(${interpolate(num, [0, 1], [0.6, 1]) * (1 + pulse * 0.025)})`,
             opacity: num,
-            boxShadow: `0 20px 60px rgba(227,20,27,${0.35 + pulse * 0.25})`,
+            boxShadow: `0 20px 60px rgba(255,59,59,${0.35 + pulse * 0.25})`,
           }}
         >
-          <div
-            style={{
-              width: 120,
-              height: 120,
-              borderRadius: 999,
-              background: C.red,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transform: `rotate(${Math.sin(frame / 3) * (frame > 40 && frame < 70 ? 12 : 0)}deg)`,
-            }}
-          >
-            <Ico name="phone" size={70} color="white" />
-          </div>
-          <div style={{ display: "flex" }}>
-            {digits.map((d, i) => {
-              const s = spring({ frame: frame - 38 - i * 1.5, fps, config: { damping: 14 } });
-              return (
-                <span
-                  key={i}
-                  style={{
-                    fontFamily: MONT,
-                    fontWeight: 900,
-                    fontSize: 96,
-                    color: C.navy,
-                    whiteSpace: "pre",
-                    display: "inline-block",
-                    opacity: s,
-                    transform: `translateY(${interpolate(s, [0, 1], [30, 0])}px)`,
-                  }}
-                >
-                  {d}
-                </span>
-              );
-            })}
+          <div style={{ background: "white", borderRadius: 40, padding: "26px 46px", display: "flex", alignItems: "center", gap: 28 }}>
+            <div
+              style={{
+                width: 116,
+                height: 116,
+                borderRadius: 999,
+                background: RED_GRAD,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transform: `rotate(${frame > 36 && frame < 66 ? Math.sin(frame * 1.4) * 14 : 0}deg)`,
+              }}
+            >
+              <Ico name="phone" size={66} color="white" />
+            </div>
+            <div style={{ display: "flex" }}>
+              {PHONE_DISPLAY.split("").map((d, i) => {
+                const s = spring({ frame: frame - 36 - i * 1.5, fps, config: { damping: 13 } });
+                return (
+                  <span
+                    key={i}
+                    style={{
+                      fontFamily: DISPLAY,
+                      fontSize: 140,
+                      lineHeight: 1,
+                      paddingTop: 10,
+                      color: P.navy,
+                      whiteSpace: "pre",
+                      display: "inline-block",
+                      opacity: s,
+                      transform: `translateY(${interpolate(s, [0, 1], [40, 0])}px)`,
+                    }}
+                  >
+                    {d}
+                  </span>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
-      <div
-        style={{
-          marginTop: 44,
-          fontFamily: MONT,
-          fontWeight: 700,
-          fontSize: 40,
-          color: "white",
-          opacity: num,
-        }}
-      >
+      <div style={{ marginTop: 44, fontFamily: UI, fontWeight: 700, fontSize: 40, color: "white", opacity: num }}>
         Send your CV to this number
       </div>
-      <div
-        style={{
-          marginTop: 18,
-          padding: "0 70px",
-          textAlign: "center",
-          fontFamily: MAL,
-          fontWeight: 600,
-          fontSize: 40,
-          color: C.gold,
-          opacity: num,
-        }}
-      >
+      <div style={{ marginTop: 12, padding: "0 70px", textAlign: "center", fontFamily: MAL, fontWeight: 700, fontSize: 42, color: P.gold1, opacity: num }}>
         താൽപ്പര്യമുള്ളവർ ഈ നമ്പറിലേക്ക് സിവി അയക്കുക
       </div>
-      <div
-        style={{
-          position: "absolute",
-          bottom: 150,
-          textAlign: "center",
-          opacity: foot,
-          transform: `translateY(${interpolate(foot, [0, 1], [30, 0])}px)`,
-        }}
-      >
-        <div style={{ fontFamily: MONT, fontWeight: 800, fontSize: 40, color: "white", letterSpacing: 3 }}>
-          G-TEC PERUMBAVOOR · PLACEMENT CELL
-        </div>
-        <div style={{ fontFamily: MONT, fontWeight: 600, fontSize: 34, color: C.gold, marginTop: 12, fontStyle: "italic" }}>
+      <div style={{ position: "absolute", bottom: 140, textAlign: "center", opacity: foot, transform: `translateY(${interpolate(foot, [0, 1], [30, 0])}px)` }}>
+        <div style={{ fontFamily: DISPLAY, fontSize: 52, color: "white", letterSpacing: 6 }}>G-TEC PERUMBAVOOR · PLACEMENT CELL</div>
+        <div style={{ fontFamily: UI, fontWeight: 600, fontSize: 32, color: P.gold1, marginTop: 6, fontStyle: "italic" }}>
           Here Education Meets Employment
         </div>
       </div>
@@ -879,42 +1000,37 @@ const EndScreen: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
-// ---------- transitions ----------
-const WIPE = 22;
-const Wipe: React.FC<{ label?: string }> = ({ label }) => {
+// ---------- transition stinger ----------
+const WIPE = 20;
+const Wipe: React.FC<{ no?: number }> = ({ no }) => {
   const frame = useCurrentFrame();
   const p = interpolate(frame, [0, WIPE], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const pr = interpolate(frame, [0, WIPE - 3], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
   const x = (q: number) => interpolate(q, [0, 0.5, 1], [-170, 0, 170]);
-  const lo = interpolate(frame, [7, 10, 13, 16], [0, 1, 1, 0], clamp);
+  const band = (offset: number, color: string, w: string) => (
+    <div
+      style={{
+        position: "absolute",
+        top: -300,
+        bottom: -300,
+        left: "-30%",
+        width: w,
+        background: color,
+        transform: `translateX(${x(Math.min(1, Math.max(0, p + offset)))}%) skewX(-16deg)`,
+      }}
+    />
+  );
+  const lo = interpolate(frame, [6, 9, 12, 15], [0, 1, 1, 0], clamp);
+  const sc = interpolate(frame, [6, 15], [0.8, 1.15], clamp);
   return (
     <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
-      <div
-        style={{
-          position: "absolute",
-          top: -300,
-          bottom: -300,
-          left: "-30%",
-          width: "160%",
-          background: C.red,
-          transform: `translateX(${x(Math.min(1, pr + 0.06))}%) skewX(-14deg)`,
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: -300,
-          bottom: -300,
-          left: "-30%",
-          width: "160%",
-          background: C.navy,
-          transform: `translateX(${x(p)}%) skewX(-14deg)`,
-        }}
-      />
-      {label ? (
-        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: lo }}>
-          <div style={{ fontFamily: MONT, fontWeight: 900, fontSize: 110, color: "white", letterSpacing: 6 }}>
-            {label}
+      {band(0.12, P.gold1, "160%")}
+      {band(0.07, P.red1, "160%")}
+      {band(0, P.navy, "160%")}
+      {no ? (
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: lo, transform: `scale(${sc})` }}>
+          <div style={{ fontFamily: DISPLAY, fontSize: 70, letterSpacing: 20, color: P.gold1 }}>VACANCY</div>
+          <div style={{ fontFamily: DISPLAY, fontSize: 330, lineHeight: 0.9, background: RED_GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>
+            {String(no).padStart(2, "0")}
           </div>
         </AbsoluteFill>
       ) : null}
@@ -926,59 +1042,52 @@ const Wipe: React.FC<{ label?: string }> = ({ label }) => {
 const musicVolume = (fr: number) => {
   const hookEnd = STARTS[1];
   const endStart = STARTS[SEGMENTS.length - 1];
-  const base = interpolate(
-    fr,
-    [0, 8, hookEnd - 6, hookEnd + 10, endStart - 12, endStart + 6],
-    [0, 0.5, 0.5, 0.075, 0.075, 0.5],
-    clamp,
-  );
-  const out = interpolate(fr, [TOTAL_FRAMES - 45, TOTAL_FRAMES], [1, 0], clamp);
-  return base * out;
+  const base = interpolate(fr, [0, 6, hookEnd - 6, hookEnd + 10, endStart - 12, endStart + 6], [0, 0.55, 0.55, 0.085, 0.085, 0.55], clamp);
+  return base * interpolate(fr, [TOTAL_FRAMES - 45, TOTAL_FRAMES], [1, 0], clamp);
 };
 
 // ---------- main ----------
 export const Recruit: React.FC = () => {
   const sfx: { at: number; src: string; vol: number }[] = [];
-  const wipes: { at: number; label?: string }[] = [];
+  const wipes: { at: number; no?: number }[] = [];
   SEGMENTS.forEach((seg, i) => {
     const st = STARTS[i];
     if (i > 0) {
-      let label: string | undefined;
-      if (seg.kind === "talk" && seg.vacancy) label = `VACANCY ${String(seg.vacancy.no).padStart(2, "0")}`;
-      wipes.push({ at: st, label });
+      wipes.push({ at: st, no: seg.kind === "talk" && seg.vacancy ? seg.vacancy.no : undefined });
       sfx.push({ at: st - Math.round(WIPE / 2) - 2, src: "sfx/whoosh.wav", vol: 0.45 });
     }
     if (seg.kind === "talk") {
       const card = cardFor(seg);
       if (card) {
-        sfx.push({ at: st + 6, src: "sfx/pop.wav", vol: 0.18 });
-        if (card.role) sfx.push({ at: st + f(card.role.t), src: "sfx/pop.wav", vol: 0.2 });
-        card.rows.forEach((r) => {
-          sfx.push({ at: st + f(r.t), src: r.highlight ? "sfx/chime.wav" : "sfx/tick.wav", vol: r.highlight ? 0.25 : 0.35 });
-        });
+        sfx.push({ at: st + 10, src: "sfx/whoosh.wav", vol: 0.18 });
+        if (card.role) sfx.push({ at: st + f(card.role.t), src: "sfx/pop.wav", vol: 0.22 });
+        card.rows.forEach((r) => sfx.push({ at: st + f(r.t), src: r.highlight ? "sfx/chime.wav" : "sfx/tick.wav", vol: r.highlight ? 0.25 : 0.35 }));
+      }
+      if (seg.id === "outro") {
+        const ct = st + f(seg.cues[seg.cues.length - 1].s);
+        sfx.push({ at: ct, src: "sfx/impact.wav", vol: 0.4 });
+        sfx.push({ at: ct + 4, src: "sfx/chime.wav", vol: 0.3 });
       }
     }
-    if (seg.kind === "hook") {
-      sfx.push({ at: st + 10, src: "sfx/impact.wav", vol: 0.55 });
-    }
+    if (seg.kind === "hook") sfx.push({ at: st + 8, src: "sfx/impact.wav", vol: 0.55 });
     if (seg.kind === "end") {
-      sfx.push({ at: st + 34, src: "sfx/impact.wav", vol: 0.5 });
-      sfx.push({ at: st + 40, src: "sfx/chime.wav", vol: 0.35 });
+      sfx.push({ at: st + 32, src: "sfx/impact.wav", vol: 0.5 });
+      sfx.push({ at: st + 38, src: "sfx/chime.wav", vol: 0.35 });
     }
   });
 
   return (
-    <AbsoluteFill style={{ background: C.navy }}>
+    <AbsoluteFill style={{ background: P.navy }}>
       {SEGMENTS.map((seg, i) => (
         <Sequence key={i} from={STARTS[i]} durationInFrames={seg.dur} name={seg.kind === "talk" ? seg.id : seg.kind}>
           {seg.kind === "hook" ? <Hook dur={seg.dur} /> : null}
-          {seg.kind === "talk" ? <Talk seg={seg} /> : null}
+          {seg.kind === "talk" ? <TalkSeg seg={seg} /> : null}
           {seg.kind === "end" ? <EndScreen dur={seg.dur} /> : null}
         </Sequence>
       ))}
       {wipes.map((w, i) => (
         <Sequence key={`w${i}`} from={w.at - Math.round(WIPE / 2)} durationInFrames={WIPE} name="wipe">
-          <Wipe label={w.label} />
+          <Wipe no={w.no} />
         </Sequence>
       ))}
       <Audio src={staticFile("music.mp3")} volume={musicVolume} />
@@ -990,3 +1099,6 @@ export const Recruit: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// keep palette export used elsewhere
+export const PALETTE = { ...P, C };
